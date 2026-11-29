@@ -402,7 +402,7 @@ class AuthService: ObservableObject {
                 if isFirebaseValid {
                     self.lockLicenseToThisDevice(key: trimmedKey)
                     self.acceptLogin(key: trimmedKey, completion: completion)
-                } else if firebaseMsg.contains("1 License = 1 Perangkat") || firebaseMsg.contains("terkunci pada perangkat lain") {
+                } else if firebaseMsg.contains("1 License = 1 Device") || firebaseMsg.contains("1 License = 1 Perangkat") || firebaseMsg.contains("sudah digunakan") || firebaseMsg.contains("terkunci") {
                     // STERN REJECTION: If already used by another device, REJECT!
                     self.isVerifying = false
                     self.errorMessage = firebaseMsg
@@ -413,7 +413,7 @@ class AuthService: ObservableObject {
                         DispatchQueue.main.async {
                             if isLockedToOther {
                                 self.isVerifying = false
-                                let msg = "Lisensi ini sudah terkunci pada perangkat lain (1 License = 1 Perangkat)!"
+                                let msg = "License sudah digunakan di iPhone lain (1 License = 1 Device)!"
                                 self.errorMessage = msg
                                 completion(false, msg)
                             } else {
@@ -481,7 +481,7 @@ class AuthService: ObservableObject {
         ]
         
         guard let httpBody = try? JSONSerialization.data(withJSONObject: payload, options: []) else { return }
-        var req = URLRequest(url: url)
+        var req = createNoCacheRequest(url: url)
         // Gunakan PUT agar menggantikan nilai simpel (seperti true / "active") menjadi objek beranak lengkap
         req.httpMethod = "PUT"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
@@ -547,12 +547,12 @@ class AuthService: ObservableObject {
                 // 2. Strict 1 License 1 Device Lock
                 if let lockedHwid = dict["locked_hwid"] as? String, !lockedHwid.isEmpty {
                     if lockedHwid != self.hwid {
-                        completion(false, "Lisensi ini sudah terkunci pada perangkat lain (1 License = 1 Perangkat)!")
+                        completion(false, "License sudah digunakan di iPhone lain (1 License = 1 Device)!")
                         return
                     }
                 } else if let boundDevice = dict["device_id"] as? String, !boundDevice.isEmpty {
                     if boundDevice != self.hwid && boundDevice != self.deviceUserId {
-                        completion(false, "Lisensi ini sudah terkunci pada perangkat lain (1 License = 1 Perangkat)!")
+                        completion(false, "License sudah digunakan di iPhone lain (1 License = 1 Device)!")
                         return
                     }
                 } else {
