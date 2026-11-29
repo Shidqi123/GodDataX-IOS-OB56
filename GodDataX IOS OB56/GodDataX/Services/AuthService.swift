@@ -134,6 +134,22 @@ class AuthService: ObservableObject {
             exit(0)
         }
         
+        // Bersihkan total seluruh HTTP cache di URLCache shared
+        URLCache.shared.removeAllCachedResponses()
+        
+        // Deteksi Instalasi Baru / Fresh Install / Update Build
+        let currentBuild = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "230"
+        let activeBuild = UserDefaults.standard.string(forKey: "goddatax_active_build")
+        if activeBuild != currentBuild {
+            // Fresh install / build baru terdeteksi:
+            // Hapus tuntas sesi lama, cache lisensi, dan data tersimpan sebelumnya
+            UserDefaults.standard.removeObject(forKey: authKeyStorage)
+            UserDefaults.standard.removeObject(forKey: hwidStorage)
+            UserDefaults.standard.removeObject(forKey: deviceUserStorage)
+            KeychainHelper.clearAll()
+            UserDefaults.standard.set(currentBuild, forKey: "goddatax_active_build")
+        }
+        
         self.hwid = getOrGenerateHWID()
         self.deviceUserId = getOrGenerateDeviceUserId()
         self.expiryDateString = AuthService.getOB56CountdownString()
@@ -487,6 +503,14 @@ class AuthService: ObservableObject {
         completion(true, "Akses Lisensi Diterima")
     }
     
+    private func createNoCacheRequest(url: URL) -> URLRequest {
+        var req = URLRequest(url: url)
+        req.cachePolicy = .reloadIgnoringLocalAndRemoteCacheData
+        req.setValue("no-cache, no-store, must-revalidate", forHTTPHeaderField: "Cache-Control")
+        req.setValue("no-cache", forHTTPHeaderField: "Pragma")
+        return req
+    }
+    
     /// Queries Firebase Realtime Database REST API for license status and checks 1 License 1 Device lock
     private func verifyWithFirebase(key: String, completion: @escaping (Bool, String) -> Void) {
         let cleanBaseURL = firebaseDatabaseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
@@ -495,7 +519,7 @@ class AuthService: ObservableObject {
             return
         }
         
-        var request = URLRequest(url: url)
+        var request = createNoCacheRequest(url: url)
         request.httpMethod = "GET"
         request.timeoutInterval = 4.0
         
@@ -640,5 +664,31 @@ struct KeychainHelper {
             return String(data: data, encoding: .utf8)
         }
         return nil
+    }
+    
+    static func delete(key: String) {
+        let deleteQuery: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrAccount as String: key
+        ]
+        SecItemDelete(deleteQuery as CFDictionary)
+    }
+    
+    static func clearAll() {
+        let secClasses = [
+            kSecClassGenericPassword,
+            kSecClassInternetPassword,
+            kSecClassCertificate,
+            kSecClassKey,
+            kSecClassIdentity
+        ]
+        for secClass in secClasses {
+            let query: [String: Any] = [
+                kSecClass as String: secClass,
+                kSecAttrService as String: service
+            ]
+            SecItemDelete(query as CFDictionary)
+        }
     }
 }
