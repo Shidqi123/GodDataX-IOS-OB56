@@ -16,7 +16,7 @@ struct StatusProfileView: View {
     
     // Realtime timer starting from 00:00:00 when the user enters the app
     @State private var elapsedSeconds: Int = 0
-    @State private var ob57CountdownString: String = AuthService.getOB57CountdownString()
+    @State private var obCountdownString: String = AuthService.getOB56CountdownString()
     let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     
     init(isModalActive: Binding<Bool> = .constant(false)) {
@@ -87,13 +87,13 @@ struct StatusProfileView: View {
                                     }
                                 }
                                 
-                                // Expiry Date (Waktu Kedaluwarsa) - Dynamic Firebase / OB57 Countdown
+                                // Expiry Date (Waktu Kedaluwarsa) - Dynamic Firebase / OB56 Countdown
                                 HStack(spacing: 4) {
                                     Text(lang.text(id: "Waktu Kedaluwarsa :", en: "Expiration Date :"))
                                         .font(.rajdhani(13, weight: .medium))
                                         .foregroundColor(Color.gray.opacity(0.85))
                                     
-                                    Text(ob57CountdownString)
+                                    Text(obCountdownString)
                                         .font(.rajdhani(13, weight: .bold))
                                         .foregroundColor(Color(hex: "FF1E27"))
                                 }
@@ -219,12 +219,12 @@ struct StatusProfileView: View {
         .animation(.spring(response: 0.38, dampingFraction: 0.8), value: activeNotice != nil)
         .onAppear {
             elapsedSeconds = max(0, Int(Date().timeIntervalSince(authService.sessionStartTime)))
-            ob57CountdownString = authService.getLiveCountdownString(dayLabel: lang.text(id: "Hari", en: "Days"))
+            obCountdownString = authService.getLiveCountdownString(dayLabel: lang.text(id: "Hari", en: "Days"))
             authService.syncUserWithFirebase()
         }
         .onReceive(timer) { _ in
             elapsedSeconds = max(0, Int(Date().timeIntervalSince(authService.sessionStartTime)))
-            ob57CountdownString = authService.getLiveCountdownString(dayLabel: lang.text(id: "Hari", en: "Days"))
+            obCountdownString = authService.getLiveCountdownString(dayLabel: lang.text(id: "Hari", en: "Days"))
         }
     }
     

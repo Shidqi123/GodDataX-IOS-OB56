@@ -3,169 +3,142 @@ import SwiftUI
 struct LoginView: View {
     @ObservedObject var authService = AuthService.shared
     @State private var inputKey: String = ""
-    @State private var showErrorAlert: Bool = false
-    @State private var alertMessage: String = ""
-    @State private var logoPulse = false
+    @State private var logoPulse: Bool = false
     
     var body: some View {
         ZStack {
-            // Background Cyberpunk Gradient
-            Color(hex: "0A0A0F").ignoresSafeArea()
+            // 1. Red-to-Black Gradient Background (Matching Inspiration Image)
+            LinearGradient(
+                gradient: Gradient(stops: [
+                    .init(color: Color(hex: "B80006"), location: 0.0),
+                    .init(color: Color(hex: "5A0003"), location: 0.32),
+                    .init(color: Color(hex: "140203"), location: 0.60),
+                    .init(color: Color(hex: "08080C"), location: 0.85),
+                    .init(color: Color(hex: "050508"), location: 1.0)
+                ]),
+                startPoint: .top,
+                endPoint: .bottom
+            )
+            .ignoresSafeArea()
             
-            // Atmospheric Glows
-            Circle()
-                .fill(Color.orange.opacity(0.12))
-                .frame(width: 300, height: 300)
-                .blur(radius: 80)
-                .offset(y: -150)
-            
-            Circle()
-                .fill(Color.red.opacity(0.08))
-                .frame(width: 260, height: 260)
-                .blur(radius: 70)
-                .offset(y: 180)
-            
-            VStack(spacing: 28) {
-                Spacer()
+            VStack(spacing: 0) {
+                Spacer(minLength: 40)
                 
-                // Top Logo & Header
-                VStack(spacing: 12) {
-                    ZStack {
-                        Circle()
-                            .fill(LinearGradient(colors: [Color.orange.opacity(0.2), Color.red.opacity(0.1)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                            .frame(width: 130, height: 130)
-                            .overlay(
-                                Circle().stroke(Color.orange.opacity(0.4), lineWidth: 1.5)
-                            )
-                            .scaleEffect(logoPulse ? 1.05 : 0.98)
-                            .animation(Animation.easeInOut(duration: 2).repeatForever(autoreverses: true), value: logoPulse)
-                        
-                        Image("logo")
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: 100, height: 100)
-                    }
+                // 2. Upper Brand Hero Section (Clean Logo Without Background + GodDataX iOS)
+                VStack(spacing: 14) {
+                    Image("logo")
+                        .resizable()
+                        .scaledToFit()
+                        .frame(width: 135, height: 135)
+                        .scaleEffect(logoPulse ? 1.03 : 0.98)
+                        .animation(Animation.easeInOut(duration: 2.2).repeatForever(autoreverses: true), value: logoPulse)
                     
-                    Text("GODDATAX")
-                        .font(.system(size: 32, weight: .black, design: .rounded))
-                        .foregroundStyle(
-                            LinearGradient(
-                                colors: [.white, Color(hex: "FF8800")],
-                                startPoint: .top,
-                                endPoint: .bottom
-                            )
-                        )
-                        .tracking(3)
-                    
-                    Text("iOS Edition • OB56 Support")
-                        .font(.system(size: 13, weight: .medium, design: .monospaced))
-                        .foregroundColor(Color.gray)
+                    Text("GodDataX iOS")
+                        .font(.rajdhani(32, weight: .bold))
+                        .foregroundColor(.white)
+                        .kerning(1.6)
+                }
+                        .font(.rajdhani(32, weight: .bold))
+                        .foregroundColor(.white)
+                        .kerning(1.6)
                 }
                 .onAppear {
                     logoPulse = true
                 }
                 
-                // Login Card Form
-                GlassCard(borderColor: Color.orange.opacity(0.3), cornerRadius: 20) {
-                    VStack(spacing: 20) {
-                        // Key Input Field
-                        HStack(spacing: 12) {
-                            Image(systemName: "key.fill")
-                                .foregroundColor(.orange)
-                                .font(.system(size: 16))
-                            
-                            SecureField("Enter Access License Key", text: $inputKey)
-                                .foregroundColor(.white)
-                                .autocapitalization(.allCharacters)
-                                .disableAutocorrection(true)
-                            
-                            if !inputKey.isEmpty {
-                                Button(action: { inputKey = "" }) {
-                                    Image(systemName: "xmark.circle.fill")
-                                        .foregroundColor(.gray)
-                                }
-                            }
-                        }
-                        .padding()
-                        .background(Color(hex: "08080C"))
-                        .cornerRadius(12)
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12)
-                                .stroke(Color.white.opacity(0.1), lineWidth: 1)
-                        )
-                        
-                        // Error Notice if any
-                        if let error = authService.errorMessage {
-                            HStack {
-                                Image(systemName: "exclamationmark.triangle.fill")
-                                    .foregroundColor(.red)
-                                Text(error)
-                                    .font(.system(size: 13, weight: .medium))
-                                    .foregroundColor(.red)
-                            }
-                        }
-                        
-                        // Submit Button
-                        Button(action: handleLogin) {
-                            HStack(spacing: 10) {
-                                if authService.isVerifying {
-                                    ProgressView()
-                                        .progressViewStyle(CircularProgressViewStyle(tint: .white))
-                                } else {
-                                    Text("ENTER OB56")
-                                        .font(.system(size: 15, weight: .heavy))
-                                    Image(systemName: "arrow.right")
-                                        .font(.system(size: 14, weight: .bold))
-                                }
-                            }
+                Spacer(minLength: 30)
+                
+                // 3. Lower Form Section (Welcome Back + Charcoal Capsule + Red Pill Button)
+                VStack(spacing: 18) {
+                    // Welcome Back Headline
+                    VStack(spacing: 4) {
+                        Text("Welcome Back")
+                            .font(.rajdhani(25, weight: .bold))
                             .foregroundColor(.white)
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 52)
-                            .background(
-                                LinearGradient(
-                                    colors: [Color(hex: "FF5500"), Color(hex: "CC1100")],
-                                    startPoint: .leading,
-                                    endPoint: .trailing
-                                )
-                            )
-                            .cornerRadius(12)
-                            .shadow(color: Color.orange.opacity(0.4), radius: 8, y: 3)
-                        }
-                        .disabled(authService.isVerifying)
-                    }
-                }
-                .padding(.horizontal, 24)
-                
-                // Device HWID Info
-                VStack(spacing: 6) {
-                    Text("DEVICE HWID:")
-                        .font(.system(size: 10, weight: .bold, design: .monospaced))
-                        .foregroundColor(.gray)
-                    
-                    HStack(spacing: 8) {
-                        Text(authService.hwid)
-                            .font(.system(size: 11, weight: .semibold, design: .monospaced))
-                            .foregroundColor(Color.orange.opacity(0.9))
+                            .frame(maxWidth: .infinity, alignment: .center)
                         
-                        Button(action: copyHWID) {
-                            Image(systemName: "doc.on.doc")
-                                .font(.system(size: 11))
-                                .foregroundColor(.white)
+                        Text("Sign in to continue")
+                            .font(.rajdhani(13, weight: .medium))
+                            .foregroundColor(Color.gray.opacity(0.85))
+                            .frame(maxWidth: .infinity, alignment: .center)
+                    }
+                    .padding(.bottom, 4)
+                    
+                    // Dark Charcoal Rounded Input Capsule
+                    HStack(spacing: 12) {
+                        Image(systemName: "key.fill")
+                            .foregroundColor(Color.gray.opacity(0.8))
+                            .font(.system(size: 15))
+                        
+                        TextField("Masukkan Lisensi", text: $inputKey)
+                            .font(.rajdhani(16, weight: .semibold))
+                            .foregroundColor(.white)
+                            .autocapitalization(.allCharacters)
+                            .disableAutocorrection(true)
+                        
+                        if !inputKey.isEmpty {
+                            Button(action: { inputKey = "" }) {
+                                Image(systemName: "xmark.circle.fill")
+                                    .foregroundColor(Color.gray.opacity(0.7))
+                                    .font(.system(size: 16))
+                            }
                         }
                     }
-                    .padding(.horizontal, 12)
-                    .padding(.vertical, 6)
-                    .background(Color.white.opacity(0.05))
-                    .cornerRadius(8)
+                    .padding(.horizontal, 18)
+                    .frame(height: 54)
+                    .background(Color(hex: "22242D"))
+                    .cornerRadius(27)
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 27)
+                            .stroke(Color.white.opacity(0.08), lineWidth: 1)
+                    )
+                    
+                    // Error Notice Container (Hanya tampil jika ada error)
+                    if let error = authService.errorMessage {
+                        HStack(spacing: 6) {
+                            Image(systemName: "exclamationmark.circle.fill")
+                                .font(.system(size: 12))
+                            Text(error)
+                                .font(.rajdhani(13, weight: .semibold))
+                        }
+                        .foregroundColor(Color(hex: "FF453A"))
+                        .multilineTextAlignment(.center)
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 8)
+                        .background(Color(hex: "FF453A").opacity(0.12))
+                        .cornerRadius(20)
+                        .transition(.opacity)
+                    }
+                    
+                    // Vibrant Red Pill Button "LOGIN"
+                    Button(action: handleLogin) {
+                        HStack {
+                            if authService.isVerifying {
+                                ProgressView()
+                                    .progressViewStyle(CircularProgressViewStyle(tint: .white))
+                            } else {
+                                Text("LOGIN")
+                                    .font(.rajdhani(17, weight: .bold))
+                                    .kerning(1.5)
+                            }
+                        }
+                        .foregroundColor(.white)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 52)
+                        .background(Color(hex: "E50914"))
+                        .cornerRadius(26)
+                        .shadow(color: Color(hex: "E50914").opacity(0.4), radius: 10, y: 4)
+                    }
+                    .disabled(authService.isVerifying)
+                    
+                    Text("GodDataX Private Access")
+                        .font(.rajdhani(12, weight: .medium))
+                        .foregroundColor(Color.gray.opacity(0.5))
+                        .padding(.top, 4)
                 }
+                .padding(.horizontal, 28)
                 
-                Spacer()
-                
-                // Footer
-                Text("Version 2.0 • OB56 Native Core • by Kutoo")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(Color.gray.opacity(0.6))
-                    .padding(.bottom, 16)
+                Spacer(minLength: 40)
             }
         }
     }
@@ -174,7 +147,7 @@ struct LoginView: View {
         let generator = UIImpactFeedbackGenerator(style: .medium)
         generator.impactOccurred()
         
-        authService.login(key: inputKey) { success, msg in
+        authService.login(key: inputKey) { success, _ in
             if !success {
                 let errorGen = UINotificationFeedbackGenerator()
                 errorGen.notificationOccurred(.error)
@@ -183,11 +156,5 @@ struct LoginView: View {
                 successGen.notificationOccurred(.success)
             }
         }
-    }
-    
-    private func copyHWID() {
-        UIPasteboard.general.string = authService.hwid
-        let gen = UIImpactFeedbackGenerator(style: .light)
-        gen.impactOccurred()
     }
 }

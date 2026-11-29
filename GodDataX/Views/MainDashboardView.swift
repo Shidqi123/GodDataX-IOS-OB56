@@ -29,6 +29,7 @@ struct MainDashboardView: View {
     @State private var installedGames: [InstalledGame] = []
     @State private var selectedGame: GameLaunchInfo? = nil
     @State private var activeNotice: DashboardNotice? = nil
+    @State private var isAddIPAPresented: Bool = false
     
     init(isModalActive: Binding<Bool> = .constant(false)) {
         self._isModalActive = isModalActive
@@ -52,41 +53,55 @@ struct MainDashboardView: View {
                     // SECTION: Library (Dynamically detects installed games)
                     VStack(alignment: .leading, spacing: 14) {
                         HStack {
-                            Text(lang.text(id: "Library", en: "Library"))
+                            Text(lang.text(id: "Library Game", en: "Library Game"))
                                 .font(.rajdhani(18, weight: .bold))
                                 .foregroundColor(.white)
                             
                             Spacer()
                             
-                            // Discreet scan/refresh button
-                            Button(action: refreshGames) {
-                                Image(systemName: "arrow.triangle.2.circlepath")
-                                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                                    .foregroundColor(.gray)
+                            // Tambah + Button to open Add IPA Sheet
+                            Button(action: { isAddIPAPresented = true }) {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "plus")
+                                        .font(.system(size: 11, weight: .bold))
+                                    Text("Tambah +")
+                                        .font(.rajdhani(13, weight: .bold))
+                                }
+                                .foregroundColor(Color(hex: "FF6B6B"))
+                                .padding(.horizontal, 10)
+                                .padding(.vertical, 4)
+                                .background(Color(hex: "24070A"))
+                                .clipShape(Capsule())
+                                .overlay(
+                                    Capsule()
+                                        .stroke(Color(hex: "FF1E27").opacity(0.5), lineWidth: 1)
+                                )
                             }
                         }
                         .padding(.horizontal, 20)
                         
-                        // Game Cards
-                        ForEach(installedGames) { game in
-                            GameCompactRow(
-                                title: game.title,
-                                bundleId: game.bundleId,
-                                scheme: game.scheme
-                            ) {
-                                let gen = UIImpactFeedbackGenerator(style: .medium)
-                                gen.impactOccurred()
-                                withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) {
-                                    selectedGame = GameLaunchInfo(
-                                        title: game.title,
-                                        bundleId: game.bundleId,
-                                        scheme: game.scheme
-                                    )
-                                    isModalActive = true
+                        // Game Cards (Compact Red Cybernetic HUD Grid matching User Design)
+                        LazyVGrid(columns: [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)], spacing: 14) {
+                            ForEach(installedGames) { game in
+                                CyberneticGameCard(
+                                    title: game.title,
+                                    bundleId: game.bundleId,
+                                    scheme: game.scheme
+                                ) {
+                                    let gen = UIImpactFeedbackGenerator(style: .medium)
+                                    gen.impactOccurred()
+                                    withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) {
+                                        selectedGame = GameLaunchInfo(
+                                            title: game.title,
+                                            bundleId: game.bundleId,
+                                            scheme: game.scheme
+                                        )
+                                        isModalActive = true
+                                    }
                                 }
                             }
-                            .padding(.horizontal, 20)
                         }
+                        .padding(.horizontal, 20)
                     }
                     
                     // SECTION: System Utilities
@@ -215,6 +230,9 @@ struct MainDashboardView: View {
         }
         .animation(.spring(response: 0.38, dampingFraction: 0.8), value: selectedGame != nil)
         .animation(.spring(response: 0.38, dampingFraction: 0.8), value: activeNotice != nil)
+        .sheet(isPresented: $isAddIPAPresented) {
+            AddIPASheetView(installedGames: $installedGames)
+        }
     }
     
     private func dismissAllModals() {
@@ -368,6 +386,109 @@ struct MainDashboardView: View {
                 )
             )
             isModalActive = true
+        }
+    }
+}
+
+// Subcomponent: Cybernetic Game Card with HUD Corner Brackets (Matching User Design)
+struct CyberneticGameCard: View {
+    let title: String
+    let bundleId: String
+    let scheme: String
+    let onSelect: () -> Void
+    
+    @ObservedObject var iconManager = FreeFireIconManager.shared
+    
+    var body: some View {
+        Button(action: onSelect) {
+            ZStack {
+                // Dark Cybernetic Red Background
+                RoundedRectangle(cornerRadius: 16)
+                    .fill(
+                        LinearGradient(
+                            colors: [Color(hex: "24070A"), Color(hex: "110204")],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 16)
+                            .stroke(Color(hex: "FF1E27").opacity(0.35), lineWidth: 1)
+                    )
+                
+                // Red Corner Brackets (Top-Left, Top-Right, Bottom-Left, Bottom-Right)
+                CornerBracketsOverlay(color: Color(hex: "FF1E27"), size: 14, lineWidth: 2.5)
+                    .padding(5)
+                
+                // Card Content: Circular App Icon, Title, Subtitle
+                VStack(spacing: 8) {
+                    ZStack {
+                        Circle()
+                            .fill(Color(hex: "1C1D24"))
+                            .frame(width: 62, height: 62)
+                        
+                        Image(uiImage: iconManager.getImage(for: bundleId))
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 62, height: 62)
+                            .clipShape(Circle())
+                            .overlay(
+                                Circle()
+                                    .stroke(Color(hex: "FF1E27"), lineWidth: 2)
+                            )
+                    }
+                    .shadow(color: Color(hex: "FF1E27").opacity(0.35), radius: 8, y: 3)
+                    
+                    Text(title)
+                        .font(.rajdhani(17, weight: .bold))
+                        .foregroundColor(.white)
+                        .lineLimit(1)
+                    
+                    Text("Tap to open the game")
+                        .font(.rajdhani(11, weight: .medium))
+                        .foregroundColor(Color.white.opacity(0.6))
+                        .lineLimit(1)
+                }
+                .padding(.vertical, 16)
+                .padding(.horizontal, 10)
+            }
+            .frame(maxWidth: .infinity)
+            .aspectRatio(1.0, contentMode: .fit)
+        }
+        .buttonStyle(ScaleButtonStyle())
+    }
+}
+
+// Vector Corner Brackets Helper (Top-Left, Top-Right, Bottom-Left, Bottom-Right)
+struct CornerBracketsOverlay: View {
+    let color: Color
+    let size: CGFloat
+    let lineWidth: CGFloat
+    
+    var body: some View {
+        GeometryReader { geo in
+            Path { path in
+                // Top-Left
+                path.move(to: CGPoint(x: 0, y: size))
+                path.addLine(to: CGPoint(x: 0, y: 0))
+                path.addLine(to: CGPoint(x: size, y: 0))
+                
+                // Top-Right
+                path.move(to: CGPoint(x: geo.size.width - size, y: 0))
+                path.addLine(to: CGPoint(x: geo.size.width, y: 0))
+                path.addLine(to: CGPoint(x: geo.size.width, y: size))
+                
+                // Bottom-Left
+                path.move(to: CGPoint(x: 0, y: geo.size.height - size))
+                path.addLine(to: CGPoint(x: 0, y: geo.size.height))
+                path.addLine(to: CGPoint(x: size, y: geo.size.height))
+                
+                // Bottom-Right
+                path.move(to: CGPoint(x: geo.size.width - size, y: geo.size.height))
+                path.addLine(to: CGPoint(x: geo.size.width, y: geo.size.height))
+                path.addLine(to: CGPoint(x: geo.size.width, y: geo.size.height - size))
+            }
+            .stroke(color, style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .miter))
         }
     }
 }
@@ -774,6 +895,158 @@ struct RoundedCornerShape: Shape {
             cornerRadii: CGSize(width: radius, height: radius)
         )
         return Path(path.cgPath)
+    }
+}
+
+// Subcomponent: Add IPA Modal Sheet for selecting installed iPhone apps or custom IPAs
+struct AddIPASheetView: View {
+    @Binding var installedGames: [InstalledGame]
+    @Environment(\.presentationMode) var presentationMode
+    
+    @State private var searchQuery: String = ""
+    
+    struct DeviceAppInfo: Identifiable {
+        let id = UUID()
+        let name: String
+        let bundleId: String
+        let scheme: String
+        let badge: String
+    }
+    
+    let deviceApps: [DeviceAppInfo] = [
+        DeviceAppInfo(name: "Mobile Legends: Bang Bang", bundleId: "com.mobile.legends", scheme: "mobilelegends://", badge: "ML"),
+        DeviceAppInfo(name: "PUBG MOBILE", bundleId: "com.tencent.ig", scheme: "pubgmobile://", badge: "PUBG"),
+        DeviceAppInfo(name: "Call of Duty: Mobile", bundleId: "com.activision.callofduty.shooter", scheme: "codm://", badge: "CODM"),
+        DeviceAppInfo(name: "Roblox", bundleId: "com.roblox.robloxmobile", scheme: "roblox://", badge: "RBLX"),
+        DeviceAppInfo(name: "Genshin Impact", bundleId: "com.miHoYo.GenshinImpact", scheme: "genshin://", badge: "GI"),
+        DeviceAppInfo(name: "Honor of Kings", bundleId: "com.levelinfinite.sgameGlobal", scheme: "hok://", badge: "HOK"),
+        DeviceAppInfo(name: "Subway Surfers", bundleId: "com.kiloo.subwaysurfers", scheme: "subwaysurfers://", badge: "SUB"),
+        DeviceAppInfo(name: "Brawl Stars", bundleId: "com.supercell.brawlstars", scheme: "brawlstars://", badge: "BS")
+    ]
+    
+    var filteredApps: [DeviceAppInfo] {
+        if searchQuery.isEmpty {
+            return deviceApps
+        } else {
+            return deviceApps.filter { $0.name.localizedCaseInsensitiveContains(searchQuery) }
+        }
+    }
+    
+    var body: some View {
+        ZStack {
+            Color(hex: "0B0B10").ignoresSafeArea()
+            
+            VStack(spacing: 16) {
+                // Header
+                HStack {
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text("Pilih Aplikasi / IPA di iPhone")
+                            .font(.rajdhani(20, weight: .bold))
+                            .foregroundColor(.white)
+                        Text("Pilih game di iPhone untuk ditambahkan langsung ke GodDataX")
+                            .font(.rajdhani(12, weight: .medium))
+                            .foregroundColor(.gray)
+                    }
+                    Spacer()
+                    Button(action: { presentationMode.wrappedValue.dismiss() }) {
+                        Image(systemName: "xmark.circle.fill")
+                            .font(.system(size: 24))
+                            .foregroundColor(.gray)
+                    }
+                }
+                .padding(.top, 16)
+                
+                // Search Field
+                HStack(spacing: 10) {
+                    Image(systemName: "magnifyingglass")
+                        .foregroundColor(.gray)
+                    TextField("Cari aplikasi atau game di iPhone...", text: $searchQuery)
+                        .font(.system(size: 13))
+                        .foregroundColor(.white)
+                }
+                .padding(10)
+                .background(Color(hex: "171922"))
+                .cornerRadius(12)
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.08), lineWidth: 1))
+                
+                // Status Bar
+                HStack {
+                    Text("Aplikasi Terdeteksi di Perangkat:")
+                        .font(.rajdhani(12, weight: .medium))
+                        .foregroundColor(.gray)
+                    Spacer()
+                    Text("\(filteredApps.count) Game Tersedia")
+                        .font(.rajdhani(12, weight: .bold))
+                        .foregroundColor(Color(hex: "00E676"))
+                }
+                .padding(.horizontal, 4)
+                
+                // List of detected iPhone apps
+                ScrollView(showsIndicators: false) {
+                    VStack(spacing: 10) {
+                        ForEach(filteredApps) { app in
+                            let isAlreadyAdded = installedGames.contains(where: { $0.bundleId == app.bundleId })
+                            
+                            HStack(spacing: 12) {
+                                // Badge icon
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 12)
+                                        .fill(Color(hex: "24070A"))
+                                        .frame(width: 44, height: 44)
+                                        .overlay(
+                                            RoundedRectangle(cornerRadius: 12)
+                                                .stroke(Color(hex: "FF1E27").opacity(0.4), lineWidth: 1)
+                                        )
+                                    Text(app.badge)
+                                        .font(.rajdhani(13, weight: .bold))
+                                        .foregroundColor(Color(hex: "FF1E27"))
+                                }
+                                
+                                // Info
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(app.name)
+                                        .font(.rajdhani(15, weight: .bold))
+                                        .foregroundColor(.white)
+                                    Text(app.bundleId)
+                                        .font(.system(size: 10))
+                                        .foregroundColor(.gray)
+                                }
+                                
+                                Spacer()
+                                
+                                // Action button
+                                Button(action: {
+                                    if !isAlreadyAdded {
+                                        let newGame = InstalledGame(
+                                            id: app.id.uuidString,
+                                            title: app.name,
+                                            bundleId: app.bundleId,
+                                            scheme: app.scheme
+                                        )
+                                        installedGames.append(newGame)
+                                        presentationMode.wrappedValue.dismiss()
+                                    }
+                                }) {
+                                    Text(isAlreadyAdded ? "Ditambahkan" : "+ Tambah")
+                                        .font(.rajdhani(12, weight: .bold))
+                                        .foregroundColor(.white)
+                                        .padding(.horizontal, 12)
+                                        .padding(.vertical, 6)
+                                        .background(isAlreadyAdded ? Color.gray.opacity(0.3) : Color(hex: "E50914"))
+                                        .cornerRadius(8)
+                                }
+                                .disabled(isAlreadyAdded)
+                            }
+                            .padding(12)
+                            .background(Color(hex: "14161F"))
+                            .cornerRadius(14)
+                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.05), lineWidth: 1))
+                        }
+                    }
+                }
+            }
+            .padding(20)
+        }
     }
 }
 

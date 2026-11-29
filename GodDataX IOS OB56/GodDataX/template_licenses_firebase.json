@@ -1,0 +1,37 @@
+{
+  "GDX-IOS-01": {
+    "status": "active",
+    "expiry": "16 Hari 07:20:00",
+    "expiry_date": "2026-12-16",
+    "duration": "Sampai Update OB56",
+    "version": "OB55"
+  },
+  "GDX-IOS-02": {
+    "status": "active",
+    "expiry": "16 Hari 07:20:00",
+    "expiry_date": "2026-12-16",
+    "duration": "Sampai Update OB56",
+    "version": "OB55"
+  },
+  "GDX-IOS-03": {
+    "status": "active",
+    "expiry": "16 Hari 07:20:00",
+    "expiry_date": "2026-12-16",
+    "duration": "Sampai Update OB56",
+    "version": "OB55"
+  },
+  "GDX-IOS-04": {
+    "status": "active",
+    "expiry": "16 Hari 07:20:00",
+    "expiry_date": "2026-12-16",
+    "duration": "Sampai Update OB56",
+    "version": "OB55"
+  },
+  "GDX-IOS-05": {
+    "status": "active",
+    "expiry": "16 Hari 07:20:00",
+    "expiry_date": "2026-12-16",
+    "duration": "Sampai Update OB56",
+    "version": "OB55"
+  }
+}

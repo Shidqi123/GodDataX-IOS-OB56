@@ -9,7 +9,7 @@ class AuthService: ObservableObject {
     @Published var currentKey: String = ""
     @Published var hwid: String = ""
     @Published var deviceUserId: String = ""
-    @Published var expiryDateString: String = AuthService.getOB57CountdownString()
+    @Published var expiryDateString: String = AuthService.getOB56CountdownString()
     @Published var errorMessage: String?
     @Published var isVerifying: Bool = false
     public let sessionStartTime = Date()
@@ -34,6 +34,8 @@ class AuthService: ObservableObject {
         "ad912e495db1b540788db9798fe0482b5ff88b48ba9f1de14d1f1a7e9e211823", // VIPACCESS
         "10412dbed2b6f4b0848579d9c9e694a5dc6042b47e7c2ed3b2a698d4c8b0d9e1", // LIFETIME
         "6f5208a8c95e88f8d94a3c139b50bd820573b31ae170ea3b09ae37f9ef4aa4fd", // KUT0123
+        "5c0f05f48afac9265fc663ca66c5a6567e7b575cbcc9af71443984f9a10a8f44", // OB55VIP
+        "cf5417cbbbf33372ce83118e3819c3c71558b962bdce9cfba605468e596a296c", // OB55GODDATAX
         "7d9267984f3abd8d69ded1ed8fa5a538a115792cd3ca32764c7833fe813b2eb1", // OB56VIP
         "f151d30e9f55f5431942ead3929472930ca0f0f56e8e4a76b96f968c5202414f", // OB56GODDATAX
         "3045acd5deb43a5f1e1b6203af33fadd8b1b0d94d4fa14eadbd161c4b29fac6e"  // IOSVIP
@@ -43,12 +45,12 @@ class AuthService: ObservableObject {
     private let hwidStorage = "goddatax_device_hwid"
     private let deviceUserStorage = "goddatax_device_user_id"
     
-    static func getOB57CountdownString(dayLabel: String = "Hari") -> String {
+    static func getOB56CountdownString(dayLabel: String = "Hari") -> String {
         let calendar = Calendar.current
         var comps = DateComponents()
         comps.year = 2026
-        comps.month = 11
-        comps.day = 27
+        comps.month = 12
+        comps.day = 16
         comps.hour = 0
         comps.minute = 0
         comps.second = 0
@@ -69,8 +71,13 @@ class AuthService: ObservableObject {
         return "00:00:00"
     }
     
+    // Backward compatibility wrapper
+    static func getOB57CountdownString(dayLabel: String = "Hari") -> String {
+        return getOB56CountdownString(dayLabel: dayLabel)
+    }
+    
     func getLiveCountdownString(dayLabel: String = "Hari") -> String {
-        if !expiryDateString.isEmpty && !expiryDateString.contains("OB56") && !expiryDateString.contains("OB57") && !expiryDateString.contains("Hari") && !expiryDateString.contains("Days") {
+        if !expiryDateString.isEmpty && !expiryDateString.contains("OB55") && !expiryDateString.contains("OB56") && !expiryDateString.contains("OB57") && !expiryDateString.contains("Hari") && !expiryDateString.contains("Days") {
             let formatter = DateFormatter()
             formatter.dateFormat = "yyyy-MM-dd"
             if let targetDate = formatter.date(from: expiryDateString) {
@@ -90,22 +97,30 @@ class AuthService: ObservableObject {
                 }
             }
         }
-        return AuthService.getOB57CountdownString(dayLabel: dayLabel)
+        return AuthService.getOB56CountdownString(dayLabel: dayLabel)
     }
     
-    static let ob57TargetDate: Date = {
+    static let ob56TargetDate: Date = {
         var comps = DateComponents()
         comps.year = 2026
-        comps.month = 11
-        comps.day = 27
+        comps.month = 12
+        comps.day = 16
         comps.hour = 0
         comps.minute = 0
         comps.second = 0
-        return Calendar.current.date(from: comps) ?? Date(timeIntervalSince1970: 1795737600)
+        return Calendar.current.date(from: comps) ?? Date(timeIntervalSince1970: 1797379200)
     }()
     
+    // Compatibility alias
+    static var ob57TargetDate: Date { ob56TargetDate }
+    
+    static func isOB56Reached() -> Bool {
+        return Date() >= ob56TargetDate
+    }
+    
+    // Compatibility alias
     static func isOB57Reached() -> Bool {
-        return Date() >= ob57TargetDate
+        return isOB56Reached()
     }
     
     private var sessionMonitorTimer: Timer?
@@ -119,7 +134,7 @@ class AuthService: ObservableObject {
         
         self.hwid = getOrGenerateHWID()
         self.deviceUserId = getOrGenerateDeviceUserId()
-        self.expiryDateString = AuthService.getOB57CountdownString()
+        self.expiryDateString = AuthService.getOB56CountdownString()
         checkStoredSession()
         startSessionMonitoring()
         syncUserWithFirebase()
@@ -131,28 +146,33 @@ class AuthService: ObservableObject {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            self?.checkOB57Status()
+            self?.checkOB56Status()
             self?.syncUserWithFirebase()
         }
         
         sessionMonitorTimer?.invalidate()
         sessionMonitorTimer = Timer.scheduledTimer(withTimeInterval: 30.0, repeats: true) { [weak self] _ in
-            self?.checkOB57Status()
+            self?.checkOB56Status()
             if self?.isAuthenticated == true {
                 self?.syncUserWithFirebase()
             }
         }
     }
     
-    func checkOB57Status() {
-        if AuthService.isOB57Reached() {
+    func checkOB56Status() {
+        if AuthService.isOB56Reached() {
             DispatchQueue.main.async {
                 if self.isAuthenticated {
                     self.logout()
-                    self.errorMessage = "Free Fire telah diperbarui ke OB57. Versi GodDataX OB56 telah kedaluwarsa otomatis."
+                    self.errorMessage = "Free Fire telah diperbarui ke OB56. Versi GodDataX OB55 telah kedaluwarsa otomatis."
                 }
             }
         }
+    }
+    
+    // Compatibility alias
+    func checkOB57Status() {
+        checkOB56Status()
     }
     
     func getOrGenerateHWID() -> String {
@@ -205,12 +225,12 @@ class AuthService: ObservableObject {
         return generated
     }
     
-    /// Syncs user with Firebase, locks 1 Device 1 User, and logs out user if OB56 expired or upgraded to OB57
+    /// Syncs user with Firebase, locks 1 Device 1 User, and logs out user if OB55 expired or upgraded to OB56
     func syncUserWithFirebase() {
         let cleanBaseURL = firebaseDatabaseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard !cleanBaseURL.isEmpty else { return }
         
-        // 1. Check Global App Config (OB56 vs OB57 auto-logout)
+        // 1. Check Global App Config (OB55 vs OB56 auto-logout)
         if let configURL = URL(string: "\(cleanBaseURL)/app_config.json") {
             var req = URLRequest(url: configURL)
             req.httpMethod = "GET"
@@ -220,11 +240,11 @@ class AuthService: ObservableObject {
                       let httpRes = res as? HTTPURLResponse, httpRes.statusCode == 200,
                       let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
                 
-                // If active_version in Firebase is OB57 (next update), force logout!
-                if let activeVer = json["active_version"] as? String, activeVer.uppercased() != "OB56" {
+                // If active_version in Firebase is OB56 (next update), force logout!
+                if let activeVer = json["active_version"] as? String, activeVer.uppercased() != "OB55" {
                     DispatchQueue.main.async {
                         self.logout()
-                        self.errorMessage = "Aplikasi versi OB56 telah kedaluwarsa. Silakan perbarui ke \(activeVer)!"
+                        self.errorMessage = "Aplikasi versi OB55 telah kedaluwarsa. Silakan perbarui ke \(activeVer)!"
                     }
                     return
                 }
@@ -255,7 +275,7 @@ class AuthService: ObservableObject {
                 if status.lowercased() == "expired" {
                     DispatchQueue.main.async {
                         self.logout()
-                        self.errorMessage = "Masa aktif lisensi OB56 Anda telah berakhir."
+                        self.errorMessage = "Masa aktif lisensi OB55 Anda telah berakhir."
                     }
                     return
                 } else if status.lowercased() == "banned" {
@@ -278,18 +298,18 @@ class AuthService: ObservableObject {
                 }
             }
             
-            // Update expiry display: show countdown to OB57
+            // Update expiry display: show countdown to OB56
             if let exp = userDict["expiry"] as? String, !exp.isEmpty {
                 DispatchQueue.main.async {
-                    if exp.uppercased() == "OB56" || exp.uppercased().contains("OB56") {
-                        self.expiryDateString = AuthService.getOB57CountdownString()
+                    if exp.uppercased() == "OB55" || exp.uppercased().contains("OB55") || exp.uppercased() == "OB56" {
+                        self.expiryDateString = AuthService.getOB56CountdownString()
                     } else {
                         self.expiryDateString = exp
                     }
                 }
             } else {
                 DispatchQueue.main.async {
-                    self.expiryDateString = AuthService.getOB57CountdownString()
+                    self.expiryDateString = AuthService.getOB56CountdownString()
                 }
             }
             
@@ -326,9 +346,9 @@ class AuthService: ObservableObject {
     }
     
     private func checkStoredSession() {
-        if AuthService.isOB57Reached() {
+        if AuthService.isOB56Reached() {
             logout()
-            self.errorMessage = "Free Fire telah diperbarui ke OB57. Versi GodDataX OB56 telah kedaluwarsa otomatis."
+            self.errorMessage = "Free Fire telah diperbarui ke OB56. Versi GodDataX OB55 telah kedaluwarsa otomatis."
             return
         }
         
@@ -339,8 +359,8 @@ class AuthService: ObservableObject {
     }
     
     func login(key: String, completion: @escaping (Bool, String) -> Void) {
-        if AuthService.isOB57Reached() {
-            let msg = "Free Fire telah diperbarui ke OB57. GodDataX OB56 telah kedaluwarsa otomatis."
+        if AuthService.isOB56Reached() {
+            let msg = "Free Fire telah diperbarui ke OB56. GodDataX OB55 telah kedaluwarsa otomatis."
             self.errorMessage = msg
             completion(false, msg)
             return
@@ -418,25 +438,34 @@ class AuthService: ObservableObject {
         }.resume()
     }
     
-    func lockLicenseToThisDevice(key: String) {
+    func lockLicenseToThisDevice(key: String, existingDict: [String: Any]? = nil) {
         let cleanBaseURL = firebaseDatabaseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard !cleanBaseURL.isEmpty, let url = URL(string: "\(cleanBaseURL)/licenses/\(key).json") else { return }
         
         let formatter = ISO8601DateFormatter()
         let now = formatter.string(from: Date())
         
+        let existingExpiry = existingDict?["expiry"] as? String ?? AuthService.getOB56CountdownString()
+        let existingStatus = existingDict?["status"] as? String ?? "active"
+        
+        // Auto-generate all required child fields in Firebase Realtime Database
         let payload: [String: Any] = [
+            "status": existingStatus,
+            "expiry": existingExpiry,
+            "expiry_date": "2026-12-16",
+            "duration": "Sampai Update OB56",
+            "activated_at": now,
+            "device_model": UIDevice.current.model,
             "locked_hwid": self.hwid,
             "locked_device_user": self.deviceUserId,
-            "activated_at": now,
-            "status": "active",
-            "device_model": UIDevice.current.model,
-            "version": "OB56"
+            "version": AppConfig.targetOBVersion,
+            "platform": "iOS"
         ]
         
         guard let httpBody = try? JSONSerialization.data(withJSONObject: payload, options: []) else { return }
         var req = URLRequest(url: url)
-        req.httpMethod = "PATCH"
+        // Gunakan PUT agar menggantikan nilai simpel (seperti true / "active") menjadi objek beranak lengkap
+        req.httpMethod = "PUT"
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.httpBody = httpBody
         req.timeoutInterval = 4.0
@@ -501,15 +530,17 @@ class AuthService: ObservableObject {
                         return
                     }
                 } else {
-                    // Lock license to this device immediately
-                    self.lockLicenseToThisDevice(key: key)
+                    // Lock license to this device and populate all child fields in Firebase
+                    self.lockLicenseToThisDevice(key: key, existingDict: dict)
                 }
                 
                 completion(true, "Akses Lisensi Diterima")
             } else {
-                if jsonString.contains("\"active\":false") || jsonString.contains("\"status\":\"expired\"") {
+                // Lisensi ditambahkan secara simpel di Firebase Console (misal: "GDX-IOS-02": true atau "active")
+                if jsonString.contains("\"active\":false") || jsonString.contains("\"status\":\"expired\"") || jsonString.lowercased().contains("banned") {
                     completion(false, "Lisensi telah kedaluwarsa")
                 } else {
+                    // Otomatis ubah menjadi menu lengkap (status, expiry, device_model, locked_hwid) di Firebase!
                     self.lockLicenseToThisDevice(key: key)
                     completion(true, "Akses Lisensi Diterima")
                 }
@@ -529,12 +560,12 @@ class AuthService: ObservableObject {
             "hwid": self.hwid,
             "locked_hwid": self.hwid,
             "device_user_id": self.deviceUserId,
-            "license_key": key.isEmpty ? (self.currentKey.isEmpty ? "OB56VIP" : self.currentKey) : key,
+            "license_key": key.isEmpty ? (self.currentKey.isEmpty ? "OB55VIP" : self.currentKey) : key,
             "expiry": self.expiryDateString,
             "status": "active",
             "last_login": now,
             "platform": "iOS",
-            "version": "OB56",
+            "version": AppConfig.targetOBVersion,
             "device_model": UIDevice.current.model,
             "system_version": UIDevice.current.systemVersion
         ]

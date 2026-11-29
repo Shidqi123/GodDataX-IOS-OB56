@@ -323,7 +323,7 @@ class GamingEngineService: ObservableObject {
             "sensitivityX": sensitivityX,
             "sensitivityY": sensitivityY,
             "responseSpeed": responseSpeed,
-            "targetEngine": "FreeFire_OB56",
+            "targetEngine": "FreeFire_\(AppConfig.targetOBVersion)",
             "lastUpdated": Date().timeIntervalSince1970
         ]
         

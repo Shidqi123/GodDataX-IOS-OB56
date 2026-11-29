@@ -2,7 +2,9 @@ import SwiftUI
 
 struct ContentView: View {
     @ObservedObject var authService = AuthService.shared
+    @ObservedObject var lang = LanguageManager.shared
     @State private var selectedTab = 0
+    @State private var isModalActive: Bool = false
     
     var body: some View {
         ZStack {
@@ -16,51 +18,61 @@ struct ContentView: View {
                 ZStack(alignment: .bottom) {
                     // Tab Content
                     TabView(selection: $selectedTab) {
-                        MainDashboardView()
+                        MainDashboardView(isModalActive: $isModalActive)
                             .tag(0)
                         
-                        FeaturesView()
+                        StatusProfileView(isModalActive: $isModalActive)
                             .tag(1)
                         
-                        StatusProfileView()
+                        FeaturesView()
                             .tag(2)
                     }
                     .tabViewStyle(PageTabViewStyle(indexDisplayMode: .never))
                     
-                    // Floating Cyberpunk Bottom Navbar
-                    HStack(spacing: 0) {
-                        NavBarItem(icon: "gamecontroller.fill", title: "Home", isSelected: selectedTab == 0) {
-                            switchTab(0)
+                    // Floating Bottom Navbar - Hide when modal/notice sheet is active to prevent collision
+                    if !isModalActive {
+                        HStack(spacing: 8) {
+                            // Tab 0: Home (House / Home icon)
+                            NavBarButton(
+                                icon: "house.fill",
+                                title: "Home",
+                                isSelected: selectedTab == 0
+                            ) {
+                                switchTab(0)
+                            }
+                            
+                            // Tab 1: Profile (User in circle icon)
+                            NavBarButton(
+                                icon: "person.crop.circle.fill",
+                                title: lang.text(id: "Profil", en: "Profile"),
+                                isSelected: selectedTab == 1
+                            ) {
+                                switchTab(1)
+                            }
+                            
+                            // Tab 2: Settings / Features (Gear icon)
+                            NavBarButton(
+                                icon: "gearshape.fill",
+                                title: lang.text(id: "Fitur", en: "Features"),
+                                isSelected: selectedTab == 2
+                            ) {
+                                switchTab(2)
+                            }
                         }
-                        
-                        NavBarItem(icon: "slider.horizontal.3", title: "Features", isSelected: selectedTab == 1) {
-                            switchTab(1)
-                        }
-                        
-                        NavBarItem(icon: "person.crop.circle.fill", title: "Status", isSelected: selectedTab == 2) {
-                            switchTab(2)
-                        }
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 10)
-                    .background(
-                        Capsule()
-                            .fill(Color(hex: "12121A").opacity(0.95))
-                            .overlay(
-                                Capsule().stroke(
-                                    LinearGradient(
-                                        colors: [Color.orange.opacity(0.4), Color.red.opacity(0.2)],
-                                        startPoint: .leading,
-                                        endPoint: .trailing
-                                    ),
-                                    lineWidth: 1
+                        .padding(6)
+                        .background(
+                            Capsule()
+                                .fill(Color(hex: "0B0E14"))
+                                .overlay(
+                                    Capsule().stroke(Color.white.opacity(0.1), lineWidth: 1)
                                 )
-                            )
-                            .shadow(color: Color.black.opacity(0.7), radius: 15, y: 8)
-                    )
-                    .padding(.horizontal, 28)
-                    .padding(.bottom, 12)
+                                .shadow(color: Color.black.opacity(0.85), radius: 20, y: 8)
+                        )
+                        .padding(.bottom, 20)
+                        .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
                 }
+                .animation(.spring(response: 0.35, dampingFraction: 0.8), value: isModalActive)
                 .transition(.opacity)
             }
         }
@@ -70,13 +82,14 @@ struct ContentView: View {
     private func switchTab(_ index: Int) {
         let generator = UIImpactFeedbackGenerator(style: .light)
         generator.impactOccurred()
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) {
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.75)) {
             selectedTab = index
         }
     }
 }
 
-struct NavBarItem: View {
+// Subcomponent: Custom Navbar Button with Red Active Capsule
+struct NavBarButton: View {
     let icon: String
     let title: String
     let isSelected: Bool
@@ -84,24 +97,31 @@ struct NavBarItem: View {
     
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 6) {
+            HStack(spacing: 8) {
                 Image(systemName: icon)
-                    .font(.system(size: 15, weight: isSelected ? .bold : .medium))
-                    .foregroundColor(isSelected ? .white : .gray)
+                    .font(.system(size: 15, weight: .bold, design: .rounded))
+                    .foregroundColor(.white)
                 
                 if isSelected {
                     Text(title)
-                        .font(.system(size: 12, weight: .bold))
+                        .font(.rajdhani(15, weight: .bold))
                         .foregroundColor(.white)
                 }
             }
-            .padding(.vertical, 8)
-            .padding(.horizontal, isSelected ? 16 : 14)
+            .padding(.vertical, 10)
+            .padding(.horizontal, isSelected ? 18 : 14)
+            .frame(minWidth: isSelected ? nil : 46, minHeight: 40)
             .background(
-                Capsule()
-                    .fill(isSelected ? Color.orange : Color.clear)
+                Group {
+                    if isSelected {
+                        Capsule()
+                            .fill(Color(hex: "E50914")) // GodDataX Red active pill
+                            .shadow(color: Color(hex: "FF1E27").opacity(0.45), radius: 8, y: 2)
+                    } else {
+                        Color.clear
+                    }
+                }
             )
         }
-        .frame(maxWidth: .infinity)
     }
 }

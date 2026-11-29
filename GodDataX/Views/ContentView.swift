@@ -32,7 +32,7 @@ struct ContentView: View {
                     // Floating Bottom Navbar - Hide when modal/notice sheet is active to prevent collision
                     if !isModalActive {
                         HStack(spacing: 8) {
-                            // Tab 0: Home
+                            // Tab 0: Home (House / Home icon)
                             NavBarButton(
                                 icon: "house.fill",
                                 title: "Home",
@@ -41,18 +41,18 @@ struct ContentView: View {
                                 switchTab(0)
                             }
                             
-                            // Tab 1: Profile
+                            // Tab 1: Profile (User in circle icon)
                             NavBarButton(
-                                icon: "person.text.rectangle.fill",
+                                icon: "person.crop.circle.fill",
                                 title: lang.text(id: "Profil", en: "Profile"),
                                 isSelected: selectedTab == 1
                             ) {
                                 switchTab(1)
                             }
                             
-                            // Tab 2: Settings / Features
+                            // Tab 2: Settings / Features (Gear icon)
                             NavBarButton(
-                                icon: "slider.horizontal.3",
+                                icon: "gearshape.fill",
                                 title: lang.text(id: "Fitur", en: "Features"),
                                 isSelected: selectedTab == 2
                             ) {
@@ -62,11 +62,11 @@ struct ContentView: View {
                         .padding(6)
                         .background(
                             Capsule()
-                                .fill(Color(hex: "0E1015"))
+                                .fill(Color(hex: "0B0E14"))
                                 .overlay(
-                                    Capsule().stroke(Color.white.opacity(0.08), lineWidth: 1)
+                                    Capsule().stroke(Color.white.opacity(0.1), lineWidth: 1)
                                 )
-                                .shadow(color: Color.black.opacity(0.75), radius: 20, y: 8)
+                                .shadow(color: Color.black.opacity(0.85), radius: 20, y: 8)
                         )
                         .padding(.bottom, 20)
                         .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -115,7 +115,7 @@ struct NavBarButton: View {
                 Group {
                     if isSelected {
                         Capsule()
-                            .fill(Color(hex: "FF1E27")) // GodDataX Red
+                            .fill(Color(hex: "E50914")) // GodDataX Red active pill
                             .shadow(color: Color(hex: "FF1E27").opacity(0.45), radius: 8, y: 2)
                     } else {
                         Color.clear

@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>en</string>
 	<key>CFBundleDisplayName</key>
-	<string>GodDataX IOS OB56</string>
+	<string>GodDataX IOS OB55</string>
 	<key>CFBundleExecutable</key>
 	<string>GodDataX</string>
 	<key>CFBundleIdentifier</key>
@@ -17,9 +17,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.2.7</string>
+	<string>2.2.8</string>
 	<key>CFBundleVersion</key>
-	<string>227</string>
+	<string>228</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Rajdhani-Bold.ttf</string>
@@ -43,6 +43,14 @@
 	<array>
 		<string>freefire</string>
 		<string>freefiremax</string>
+		<string>mobilelegends</string>
+		<string>pubgmobile</string>
+		<string>codm</string>
+		<string>roblox</string>
+		<string>genshin</string>
+		<string>hok</string>
+		<string>subwaysurfers</string>
+		<string>brawlstars</string>
 	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>

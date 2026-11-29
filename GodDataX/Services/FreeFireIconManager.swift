@@ -14,7 +14,7 @@ class FreeFireIconManager: ObservableObject {
     private let ffMaxCacheKey = "cached_ff_max_icon_url_v2"
     
     init() {
-        // 1. Immediately load bundled high-res OB56 assets so there is zero delay
+        // 1. Immediately load bundled high-res OB55 assets so there is zero delay
         if let ffBundled = UIImage(named: "FFLogo") {
             self.ffImage = ffBundled
         }

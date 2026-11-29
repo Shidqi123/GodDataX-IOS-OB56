@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <title>Panduan & Generator Lisensi Firebase GodDataX</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Rajdhani:wght@500;600;700&display=swap');
+    body { font-family: 'Rajdhani', sans-serif; }
+    .font-code { font-family: 'Fira Code', monospace; }
+  </style>
+</head>
+<body class="bg-[#09090D] text-slate-200 min-h-screen p-6 flex flex-col items-center">
+
+  <div class="max-w-3xl w-full space-y-6">
+    
+    <!-- Header -->
+    <div class="border-b border-red-950/60 pb-4 flex justify-between items-center">
+      <div>
+        <h1 class="text-2xl font-bold tracking-wider text-white flex items-center gap-2">
+          <svg class="w-6 h-6 text-amber-500 fill-current" viewBox="0 0 24 24"><path d="M19.48 12.35c-1.57-4.08-7.16-4.3-5.81-10.23.1-.44-.37-.78-.75-.55C9.29 3.71 6.68 8 8.87 13.62c.18.46-.15.98-.64.98-.49 0-.9-.37-.96-.86-.54-4.4-3.83-5.74-3.83-5.74-.29-.12-.6.1-.56.41.44 3.87 2.57 6.96 4.75 8.91C9.75 22.8 14.88 23 17.5 20.31c2.61-2.7 2.97-6.23 1.98-7.96z"/></svg>
+          <span>Firebase License Auto-Generator • GodDataX OB55</span>
+        </h1>
+        <p class="text-sm text-slate-400">Cara Menambahkan Lisensi Simpel di Firebase Console (Otomatis Beranak)</p>
+      </div>
+      <span class="text-xs bg-red-950 border border-red-700 text-red-300 font-bold px-3 py-1 rounded-full">
+        Auto-Populate Active
+      </span>
+    </div>
+
+    <!-- Section 1: Cara Paling Mudah (Hanya Masukkan Nama) -->
+    <div class="bg-[#121218] border border-red-600/30 rounded-2xl p-5 space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="text-red-500">1.</span> Cara Paling Simpel: Cukup Masukkan Nama Lisensi di Firebase
+      </h2>
+      <p class="text-sm text-slate-300 leading-relaxed">
+        Sistem di <span class="font-code text-red-400">AuthService.swift</span> sudah saya perbarui. Di Firebase Console, Anda <b>TIDAK PERLU mengetik satu-satu field</b> seperti <span class="font-code text-slate-400">expired</span>, <span class="font-code text-slate-400">hwid</span>, dll.
+      </p>
+
+      <div class="bg-black/60 border border-slate-800 rounded-xl p-4 font-code text-xs space-y-2">
+        <div class="text-slate-400">// Langkah di Firebase Console:</div>
+        <div>1. Klik ikon <span class="text-emerald-400 font-bold">(+)</span> di sebelah <span class="text-amber-400 font-bold">licenses</span></div>
+        <div>2. Field <span class="text-cyan-400">Name</span>: Ketik <span class="text-yellow-300 font-bold">GDX-IOS-02</span></div>
+        <div>3. Field <span class="text-cyan-400">Value</span>: Cukup ketik <span class="text-emerald-300 font-bold">true</span> atau <span class="text-emerald-300 font-bold">"active"</span></div>
+        <div>4. Klik <span class="text-sky-400 font-bold">Add</span>. Selesai!</div>
+      </div>
+
+      <div class="bg-emerald-950/40 border border-emerald-800/40 rounded-xl p-3 text-xs text-emerald-300 flex items-start gap-2">
+        <svg class="w-5 h-5 text-emerald-400 fill-current shrink-0 mt-0.5" viewBox="0 0 24 24"><path d="M12 2l2.4 7.2L22 12l-7.6 2.8L12 22l-2.4-7.2L2 12l7.6-2.8z"/></svg>
+        <div>
+          <b>Otomatisasi Aplikasi:</b> Begitu pembeli/user login pertama kali di iPhone dengan lisensi tersebut, aplikasi akan <b>secara otomatis mengubahnya menjadi objek beranak lengkap</b> di Firebase:
+          <ul class="list-disc list-inside mt-1 text-slate-300 space-y-0.5">
+            <li><span class="text-red-400 font-code">status: "active"</span></li>
+            <li><span class="text-red-400 font-code">expiry: "16 Hari 07:20:00"</span> (otomatis hitung mundur ke OB56)</li>
+            <li><span class="text-red-400 font-code">expiry_date: "2026-12-16"</span></li>
+            <li><span class="text-red-400 font-code">device_model: "iPhone"</span></li>
+            <li><span class="text-red-400 font-code">locked_hwid: "GDX-IOS-..."</span> (mengunci 1 HP 1 Lisensi)</li>
+            <li><span class="text-red-400 font-code">version: "OB55"</span></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+    <!-- Section 2: Generator Sekali Klik (Salin JSON Siap Import) -->
+    <div class="bg-[#121218] border border-slate-800 rounded-2xl p-5 space-y-4">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="text-red-500">2.</span> Generator JSON Lisensi (Siap Import Banyak Sekaligus)
+      </h2>
+      <p class="text-sm text-slate-300">
+        Jika Anda ingin langsung membuat banyak lisensi beranak lengkap di Firebase tanpa menunggu user login:
+      </p>
+
+      <div class="flex gap-2">
+        <input id="key-input" type="text" value="GDX-IOS-02" placeholder="Nama Lisensi (misal: GDX-IOS-02)" class="flex-1 bg-black/70 border border-slate-700 rounded-xl px-4 py-2 font-code text-sm text-white focus:outline-none uppercase">
+        <button onclick="generateSingle()" class="bg-red-600 hover:bg-red-700 text-white font-bold text-xs px-4 py-2 rounded-xl transition">
+          Generate Format Firebase
+        </button>
+      </div>
+
+      <div class="relative">
+        <pre id="json-preview" class="bg-black/80 border border-slate-800 rounded-xl p-4 font-code text-xs text-emerald-400 overflow-x-auto">{
+  "GDX-IOS-02": {
+    "status": "active",
+    "expiry": "16 Hari 07:20:00",
+    "expiry_date": "2026-12-16",
+    "duration": "Sampai Update OB56",
+    "version": "OB55"
+  }
+}</pre>
+        <button onclick="copyJSON()" class="absolute top-2 right-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs px-2.5 py-1 rounded border border-slate-600">
+          Copy JSON
+        </button>
+      </div>
+    </div>
+
+    <!-- Section 3: Cara Import di Firebase Console -->
+    <div class="bg-[#121218] border border-slate-800 rounded-2xl p-5 space-y-3">
+      <h2 class="text-lg font-bold text-white flex items-center gap-2">
+        <span class="text-red-500">3.</span> Cara Import File JSON Sekaligus ke Firebase:
+      </h2>
+      <ol class="list-decimal list-inside text-sm text-slate-300 space-y-1.5 leading-relaxed">
+        <li>Di Firebase Console, arahkan kursor ke tulisan <span class="font-code text-amber-400">licenses</span>.</li>
+        <li>Klik tanda titik tiga <span class="font-bold text-white">(⋮)</span> di sebelah kanan.</li>
+        <li>Pilih menu <span class="font-bold text-white">"Import JSON"</span>.</li>
+        <li>Pilih file <span class="font-code text-red-400">template_licenses_firebase.json</span> yang ada di folder GodDataX Anda.</li>
+        <li>Klik <b>Import</b>. Semua lisensi langsung muncul rapi lengkap dengan menunya!</li>
+      </ol>
+    </div>
+
+  </div>
+
+  <script>
+    function generateSingle() {
+      const key = document.getElementById('key-input').value.trim().toUpperCase() || 'GDX-IOS-02';
+      const obj = {};
+      obj[key] = {
+        "status": "active",
+        "expiry": "16 Hari 07:20:00",
+        "expiry_date": "2026-12-16",
+        "duration": "Sampai Update OB56",
+        "version": "OB55"
+      };
+      document.getElementById('json-preview').innerText = JSON.stringify(obj, null, 2);
+    }
+
+    function copyJSON() {
+      const text = document.getElementById('json-preview').innerText;
+      navigator.clipboard.writeText(text);
+      alert('Format JSON berhasil disalin!');
+    }
+  </script>
+</body>
+</html>
