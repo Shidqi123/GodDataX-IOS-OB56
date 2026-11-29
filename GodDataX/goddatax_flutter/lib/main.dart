@@ -117,7 +117,7 @@ class AuthService extends ChangeNotifier {
       notifyListeners();
       return true;
     } else {
-      errorMessage = 'Lisensi tidak valid atau tidak terdaftar';
+      errorMessage = 'License salah!';
       notifyListeners();
       return false;
     }

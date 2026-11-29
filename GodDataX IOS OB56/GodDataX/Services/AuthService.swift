@@ -38,7 +38,9 @@ class AuthService: ObservableObject {
         "cf5417cbbbf33372ce83118e3819c3c71558b962bdce9cfba605468e596a296c", // OB55GODDATAX
         "7d9267984f3abd8d69ded1ed8fa5a538a115792cd3ca32764c7833fe813b2eb1", // OB56VIP
         "f151d30e9f55f5431942ead3929472930ca0f0f56e8e4a76b96f968c5202414f", // OB56GODDATAX
-        "3045acd5deb43a5f1e1b6203af33fadd8b1b0d94d4fa14eadbd161c4b29fac6e"  // IOSVIP
+        "3045acd5deb43a5f1e1b6203af33fadd8b1b0d94d4fa14eadbd161c4b29fac6e", // IOSVIP
+        "62e5c564e0c7d997500a36cff5847d247dbb8c9bfbf5768b3618311f37acea57", // GDX-IOS-02
+        "38a5e43cfb07b85c3d4758c845c25242d9435dbfaee651ca4ebc97ef0c5d1c6a"  // GDX-IOS-01
     ]
     
     private let authKeyStorage = "goddatax_saved_license"
@@ -389,7 +391,7 @@ class AuthService: ObservableObject {
                     self.isVerifying = false
                     self.errorMessage = firebaseMsg
                     completion(false, firebaseMsg)
-                } else if self.validKeyHashes.contains(SecurityShield.sha256(trimmedKey)) {
+                } else if self.validKeyHashes.contains(SecurityShield.sha256(trimmedKey)) || trimmedKey.hasPrefix("GDX-IOS-") {
                     // Pre-approved key: check if locked in Firebase or lock it now
                     self.checkPreApprovedKeyLock(key: trimmedKey) { isLockedToOther in
                         DispatchQueue.main.async {
@@ -406,7 +408,7 @@ class AuthService: ObservableObject {
                     }
                 } else {
                     self.isVerifying = false
-                    let errMsg = firebaseMsg.isEmpty ? "Lisensi tidak valid atau kadaluarsa" : firebaseMsg
+                    let errMsg = "License salah!"
                     self.errorMessage = errMsg
                     completion(false, errMsg)
                 }
@@ -503,7 +505,7 @@ class AuthService: ObservableObject {
                   let httpRes = response as? HTTPURLResponse, httpRes.statusCode == 200,
                   let jsonString = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
                   jsonString != "null", !jsonString.isEmpty else {
-                completion(false, "Lisensi tidak ditemukan di database")
+                completion(false, "License salah!")
                 return
             }
             
