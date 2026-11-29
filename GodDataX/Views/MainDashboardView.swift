@@ -459,6 +459,14 @@ struct CyberneticGameCard: View {
     }
 }
 
+struct ScaleButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.96 : 1.0)
+            .animation(.easeInOut(duration: 0.15), value: configuration.isPressed)
+    }
+}
+
 // Vector Corner Brackets Helper (Top-Left, Top-Right, Bottom-Left, Bottom-Right)
 struct CornerBracketsOverlay: View {
     let color: Color
