@@ -1,5 +1,6 @@
 import SwiftUI
 import Darwin
+import UniformTypeIdentifiers
 
 struct GameLaunchInfo: Identifiable {
     let id = UUID()
@@ -906,14 +907,48 @@ struct RoundedCornerShape: Shape {
     }
 }
 
-// Subcomponent: Add IPA Modal Sheet for selecting installed iPhone apps or custom IPAs
+// Subcomponent: Document Picker for choosing IPA files from iPhone storage
+struct IPADocumentPicker: UIViewControllerRepresentable {
+    var onPick: (URL) -> Void
+    
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.item], asCopy: true)
+        picker.delegate = context.coordinator
+        picker.allowsMultipleSelection = false
+        return picker
+    }
+    
+    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
+    
+    func makeCoordinator() -> Coordinator {
+        Coordinator(self)
+    }
+    
+    class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let parent: IPADocumentPicker
+        init(_ parent: IPADocumentPicker) { self.parent = parent }
+        
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            guard let url = urls.first else { return }
+            parent.onPick(url)
+        }
+    }
+}
+
+// Subcomponent: Add IPA Modal Sheet for scanning installed IPAs on iPhone or picking IPA files
 struct AddIPASheetView: View {
     @Binding var installedGames: [InstalledGame]
     @Environment(\.presentationMode) var presentationMode
     
     @State private var searchQuery: String = ""
+    @State private var detectedIPAs: [DeviceIPAInfo] = []
+    @State private var isScanning: Bool = true
+    @State private var showFilePicker: Bool = false
+    @State private var showManualInput: Bool = false
+    @State private var manualName: String = ""
+    @State private var manualScheme: String = ""
     
-    struct DeviceAppInfo: Identifiable {
+    struct DeviceIPAInfo: Identifiable {
         let id = UUID()
         let name: String
         let bundleId: String
@@ -921,23 +956,51 @@ struct AddIPASheetView: View {
         let badge: String
     }
     
-    let deviceApps: [DeviceAppInfo] = [
-        DeviceAppInfo(name: "Mobile Legends: Bang Bang", bundleId: "com.mobile.legends", scheme: "mobilelegends://", badge: "ML"),
-        DeviceAppInfo(name: "PUBG MOBILE", bundleId: "com.tencent.ig", scheme: "pubgmobile://", badge: "PUBG"),
-        DeviceAppInfo(name: "Call of Duty: Mobile", bundleId: "com.activision.callofduty.shooter", scheme: "codm://", badge: "CODM"),
-        DeviceAppInfo(name: "Roblox", bundleId: "com.roblox.robloxmobile", scheme: "roblox://", badge: "RBLX"),
-        DeviceAppInfo(name: "Genshin Impact", bundleId: "com.miHoYo.GenshinImpact", scheme: "genshin://", badge: "GI"),
-        DeviceAppInfo(name: "Honor of Kings", bundleId: "com.levelinfinite.sgameGlobal", scheme: "hok://", badge: "HOK"),
-        DeviceAppInfo(name: "Subway Surfers", bundleId: "com.kiloo.subwaysurfers", scheme: "subwaysurfers://", badge: "SUB"),
-        DeviceAppInfo(name: "Brawl Stars", bundleId: "com.supercell.brawlstars", scheme: "brawlstars://", badge: "BS")
+    // Daftar kandidat IPA populer di iOS untuk dideteksi via URL Scheme
+    private let candidateIPAs: [DeviceIPAInfo] = [
+        DeviceIPAInfo(name: "Mobile Legends: Bang Bang", bundleId: "com.mobile.legends", scheme: "mobilelegends://", badge: "ML"),
+        DeviceIPAInfo(name: "PUBG MOBILE", bundleId: "com.tencent.ig", scheme: "pubgmobile://", badge: "PUBG"),
+        DeviceIPAInfo(name: "Call of Duty: Mobile", bundleId: "com.activision.callofduty.shooter", scheme: "codm://", badge: "CODM"),
+        DeviceIPAInfo(name: "Roblox", bundleId: "com.roblox.robloxmobile", scheme: "roblox://", badge: "RBLX"),
+        DeviceIPAInfo(name: "Genshin Impact", bundleId: "com.miHoYo.GenshinImpact", scheme: "genshin://", badge: "GI"),
+        DeviceIPAInfo(name: "Honor of Kings", bundleId: "com.levelinfinite.sgameGlobal", scheme: "hok://", badge: "HOK"),
+        DeviceIPAInfo(name: "Subway Surfers", bundleId: "com.kiloo.subwaysurfers", scheme: "subwaysurfers://", badge: "SUB"),
+        DeviceIPAInfo(name: "Brawl Stars", bundleId: "com.supercell.brawlstars", scheme: "brawlstars://", badge: "BS"),
+        DeviceIPAInfo(name: "Clash of Clans", bundleId: "com.supercell.clashofclans", scheme: "clashofclans://", badge: "COC"),
+        DeviceIPAInfo(name: "Clash Royale", bundleId: "com.supercell.clashroyale", scheme: "clashroyale://", badge: "CR"),
+        DeviceIPAInfo(name: "eFootball", bundleId: "jp.konami.pesam", scheme: "efootball://", badge: "PES"),
+        DeviceIPAInfo(name: "EA Sports FC / FIFA", bundleId: "com.ea.gp.fifamobile", scheme: "fifamobile://", badge: "FC"),
+        DeviceIPAInfo(name: "Minecraft", bundleId: "com.mojang.minecraftpe", scheme: "minecraft://", badge: "MC"),
+        DeviceIPAInfo(name: "Stumble Guys", bundleId: "com.kitkagames.fallbuddies", scheme: "stumbleguys://", badge: "SG"),
+        DeviceIPAInfo(name: "Among Us", bundleId: "com.innersloth.amongus", scheme: "amongus://", badge: "AU"),
+        DeviceIPAInfo(name: "8 Ball Pool", bundleId: "com.miniclip.eightballpool", scheme: "eightballpool://", badge: "8BP"),
+        DeviceIPAInfo(name: "League of Legends: Wild Rift", bundleId: "com.riotgames.league.wildrift", scheme: "wildrift://", badge: "WR"),
+        DeviceIPAInfo(name: "CarX Street", bundleId: "com.carxtech.street", scheme: "carxstreet://", badge: "CXS")
     ]
     
-    var filteredApps: [DeviceAppInfo] {
+    // Hanya menampilkan IPA yang terpasang di iPhone
+    var filteredIPAs: [DeviceIPAInfo] {
         if searchQuery.isEmpty {
-            return deviceApps
+            return detectedIPAs
         } else {
-            return deviceApps.filter { $0.name.localizedCaseInsensitiveContains(searchQuery) }
+            return detectedIPAs.filter { $0.name.localizedCaseInsensitiveContains(searchQuery) }
         }
+    }
+    
+    private func scanDeviceIPAs() {
+        var found: [DeviceIPAInfo] = []
+        for item in candidateIPAs {
+            // Free Fire & Free Fire MAX sudah ada di dashboard utama
+            if item.bundleId == "com.dts.freefireth" || item.bundleId == "com.dts.freefiremax" {
+                continue
+            }
+            // Verifikasi real-time: hanya masukkan jika URL Scheme benar-benar terdeteksi di iPhone
+            if let url = URL(string: item.scheme), UIApplication.shared.canOpenURL(url) {
+                found.append(item)
+            }
+        }
+        self.detectedIPAs = found
+        self.isScanning = false
     }
     
     var body: some View {
@@ -948,10 +1011,10 @@ struct AddIPASheetView: View {
                 // Header
                 HStack {
                     VStack(alignment: .leading, spacing: 3) {
-                        Text("Pilih Aplikasi / IPA di iPhone")
+                        Text("Pilih IPA di iPhone")
                             .font(.rajdhani(20, weight: .bold))
                             .foregroundColor(.white)
-                        Text("Pilih game di iPhone untuk ditambahkan langsung ke GodDataX")
+                        Text("Pilih IPA di iPhone untuk ditambahkan ke GodDataX")
                             .font(.rajdhani(12, weight: .medium))
                             .foregroundColor(.gray)
                     }
@@ -968,7 +1031,7 @@ struct AddIPASheetView: View {
                 HStack(spacing: 10) {
                     Image(systemName: "magnifyingglass")
                         .foregroundColor(.gray)
-                    TextField("Cari aplikasi atau game di iPhone...", text: $searchQuery)
+                    TextField("Cari IPA di iPhone...", text: $searchQuery)
                         .font(.system(size: 13))
                         .foregroundColor(.white)
                 }
@@ -979,81 +1042,247 @@ struct AddIPASheetView: View {
                 
                 // Status Bar
                 HStack {
-                    Text("Aplikasi Terdeteksi di Perangkat:")
+                    Text("IPA Terdeteksi di iPhone:")
                         .font(.rajdhani(12, weight: .medium))
                         .foregroundColor(.gray)
                     Spacer()
-                    Text("\(filteredApps.count) Game Tersedia")
-                        .font(.rajdhani(12, weight: .bold))
-                        .foregroundColor(Color(hex: "00E676"))
+                    if isScanning {
+                        Text("Memindai...")
+                            .font(.rajdhani(12, weight: .bold))
+                            .foregroundColor(Color(hex: "FFA000"))
+                    } else {
+                        Text("\(filteredIPAs.count) IPA Terdeteksi")
+                            .font(.rajdhani(12, weight: .bold))
+                            .foregroundColor(filteredIPAs.isEmpty ? Color.gray : Color(hex: "00E676"))
+                    }
                 }
                 .padding(.horizontal, 4)
                 
-                // List of detected iPhone apps
-                ScrollView(showsIndicators: false) {
-                    VStack(spacing: 10) {
-                        ForEach(filteredApps) { app in
-                            let isAlreadyAdded = installedGames.contains(where: { $0.bundleId == app.bundleId })
+                // Main Content
+                if isScanning {
+                    Spacer()
+                    ProgressView()
+                        .progressViewStyle(CircularProgressViewStyle(tint: Color(hex: "FF1E27")))
+                        .scaleEffect(1.2)
+                    Spacer()
+                } else if filteredIPAs.isEmpty {
+                    // Empty state: No candidate IPA found on this iPhone
+                    ScrollView(showsIndicators: false) {
+                        VStack(spacing: 18) {
+                            Spacer().frame(height: 10)
                             
-                            HStack(spacing: 12) {
-                                // Badge icon
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 12)
-                                        .fill(Color(hex: "24070A"))
-                                        .frame(width: 44, height: 44)
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 12)
-                                                .stroke(Color(hex: "FF1E27").opacity(0.4), lineWidth: 1)
-                                        )
-                                    Text(app.badge)
-                                        .font(.rajdhani(13, weight: .bold))
-                                        .foregroundColor(Color(hex: "FF1E27"))
-                                }
-                                
-                                // Info
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text(app.name)
-                                        .font(.rajdhani(15, weight: .bold))
-                                        .foregroundColor(.white)
-                                    Text(app.bundleId)
-                                        .font(.system(size: 10))
-                                        .foregroundColor(.gray)
-                                }
-                                
-                                Spacer()
-                                
-                                // Action button
-                                Button(action: {
-                                    if !isAlreadyAdded {
-                                        let newGame = InstalledGame(
-                                            id: app.id.uuidString,
-                                            title: app.name,
-                                            bundleId: app.bundleId,
-                                            scheme: app.scheme
-                                        )
-                                        installedGames.append(newGame)
-                                        presentationMode.wrappedValue.dismiss()
-                                    }
-                                }) {
-                                    Text(isAlreadyAdded ? "Ditambahkan" : "+ Tambah")
-                                        .font(.rajdhani(12, weight: .bold))
-                                        .foregroundColor(.white)
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 6)
-                                        .background(isAlreadyAdded ? Color.gray.opacity(0.3) : Color(hex: "E50914"))
-                                        .cornerRadius(8)
-                                }
-                                .disabled(isAlreadyAdded)
+                            ZStack {
+                                Circle()
+                                    .fill(Color(hex: "24070A"))
+                                    .frame(width: 64, height: 64)
+                                Image(systemName: "iphone.slash")
+                                    .font(.system(size: 28, weight: .bold))
+                                    .foregroundColor(Color(hex: "FF1E27"))
                             }
-                            .padding(12)
-                            .background(Color(hex: "14161F"))
-                            .cornerRadius(14)
-                            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.05), lineWidth: 1))
+                            
+                            VStack(spacing: 6) {
+                                Text("Tidak Ada IPA Lain Terdeteksi")
+                                    .font(.rajdhani(16, weight: .bold))
+                                    .foregroundColor(.white)
+                                Text("Hanya IPA yang benar-benar terpasang di iPhone Anda yang akan muncul di sini.")
+                                    .font(.rajdhani(12, weight: .medium))
+                                    .foregroundColor(.gray)
+                                    .multilineTextAlignment(.center)
+                                    .padding(.horizontal, 16)
+                            }
+                            
+                            // Action Buttons: Pick File from Storage or Manual URL Scheme
+                            VStack(spacing: 12) {
+                                Button(action: { showFilePicker = true }) {
+                                    HStack(spacing: 8) {
+                                        Image(systemName: "folder.fill")
+                                            .font(.system(size: 13, weight: .bold))
+                                        Text("Pilih File IPA dari Penyimpanan iPhone")
+                                            .font(.rajdhani(13, weight: .bold))
+                                    }
+                                    .foregroundColor(.white)
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 44)
+                                    .background(Color(hex: "E50914"))
+                                    .cornerRadius(12)
+                                }
+                                
+                                Button(action: { showManualInput.toggle() }) {
+                                    HStack(spacing: 8) {
+                                        Image(systemName: "plus.circle")
+                                            .font(.system(size: 13, weight: .bold))
+                                        Text(showManualInput ? "Tutup Form Manual" : "Input URL Scheme IPA Manual")
+                                            .font(.rajdhani(13, weight: .bold))
+                                    }
+                                    .foregroundColor(Color(hex: "FF6B6B"))
+                                    .frame(maxWidth: .infinity)
+                                    .frame(height: 44)
+                                    .background(Color(hex: "171922"))
+                                    .cornerRadius(12)
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 12)
+                                            .stroke(Color(hex: "FF1E27").opacity(0.4), lineWidth: 1)
+                                    )
+                                }
+                            }
+                            .padding(.horizontal, 4)
+                            
+                            // Manual Input Form
+                            if showManualInput {
+                                VStack(spacing: 12) {
+                                    TextField("Nama IPA / Game", text: $manualName)
+                                        .font(.system(size: 13))
+                                        .foregroundColor(.white)
+                                        .padding(10)
+                                        .background(Color(hex: "171922"))
+                                        .cornerRadius(10)
+                                    
+                                    TextField("URL Scheme (contoh: roblox://)", text: $manualScheme)
+                                        .font(.system(size: 13))
+                                        .foregroundColor(.white)
+                                        .padding(10)
+                                        .background(Color(hex: "171922"))
+                                        .cornerRadius(10)
+                                    
+                                    Button(action: {
+                                        let name = manualName.trimmingCharacters(in: .whitespacesAndNewlines)
+                                        var scheme = manualScheme.trimmingCharacters(in: .whitespacesAndNewlines)
+                                        if !name.isEmpty && !scheme.isEmpty {
+                                            if !scheme.contains("://") {
+                                                scheme = "\(scheme)://"
+                                            }
+                                            let newGame = InstalledGame(
+                                                id: UUID().uuidString,
+                                                title: name,
+                                                bundleId: "com.goddatax.\(name.lowercased())",
+                                                scheme: scheme
+                                            )
+                                            installedGames.append(newGame)
+                                            presentationMode.wrappedValue.dismiss()
+                                        }
+                                    }) {
+                                        Text("Tambahkan IPA")
+                                            .font(.rajdhani(13, weight: .bold))
+                                            .foregroundColor(.white)
+                                            .frame(maxWidth: .infinity)
+                                            .frame(height: 40)
+                                            .background(manualName.isEmpty || manualScheme.isEmpty ? Color.gray.opacity(0.3) : Color(hex: "E50914"))
+                                            .cornerRadius(10)
+                                    }
+                                    .disabled(manualName.isEmpty || manualScheme.isEmpty)
+                                }
+                                .padding(14)
+                                .background(Color(hex: "12141C"))
+                                .cornerRadius(14)
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 14)
+                                        .stroke(Color.white.opacity(0.06), lineWidth: 1)
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    // List of genuinely detected iPhone IPAs
+                    ScrollView(showsIndicators: false) {
+                        VStack(spacing: 10) {
+                            ForEach(filteredIPAs) { item in
+                                let isAlreadyAdded = installedGames.contains(where: { $0.bundleId == item.bundleId })
+                                
+                                HStack(spacing: 12) {
+                                    // Badge icon
+                                    ZStack {
+                                        RoundedRectangle(cornerRadius: 12)
+                                            .fill(Color(hex: "24070A"))
+                                            .frame(width: 44, height: 44)
+                                            .overlay(
+                                                RoundedRectangle(cornerRadius: 12)
+                                                    .stroke(Color(hex: "FF1E27").opacity(0.4), lineWidth: 1)
+                                            )
+                                        Text(item.badge)
+                                            .font(.rajdhani(13, weight: .bold))
+                                            .foregroundColor(Color(hex: "FF1E27"))
+                                    }
+                                    
+                                    // Info
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(item.name)
+                                            .font(.rajdhani(15, weight: .bold))
+                                            .foregroundColor(.white)
+                                        Text(item.bundleId)
+                                            .font(.system(size: 10))
+                                            .foregroundColor(.gray)
+                                    }
+                                    
+                                    Spacer()
+                                    
+                                    // Action button
+                                    Button(action: {
+                                        if !isAlreadyAdded {
+                                            let newGame = InstalledGame(
+                                                id: item.id.uuidString,
+                                                title: item.name,
+                                                bundleId: item.bundleId,
+                                                scheme: item.scheme
+                                            )
+                                            installedGames.append(newGame)
+                                            presentationMode.wrappedValue.dismiss()
+                                        }
+                                    }) {
+                                        Text(isAlreadyAdded ? "Ditambahkan" : "+ Tambah")
+                                            .font(.rajdhani(12, weight: .bold))
+                                            .foregroundColor(.white)
+                                            .padding(.horizontal, 12)
+                                            .padding(.vertical, 6)
+                                            .background(isAlreadyAdded ? Color.gray.opacity(0.3) : Color(hex: "E50914"))
+                                            .cornerRadius(8)
+                                    }
+                                    .disabled(isAlreadyAdded)
+                                }
+                                .padding(12)
+                                .background(Color(hex: "14161F"))
+                                .cornerRadius(14)
+                                .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.white.opacity(0.05), lineWidth: 1))
+                            }
+                            
+                            // Optional File Picker button at bottom of list
+                            Button(action: { showFilePicker = true }) {
+                                HStack(spacing: 8) {
+                                    Image(systemName: "folder.fill")
+                                        .font(.system(size: 12, weight: .bold))
+                                    Text("Pilih File IPA Lain dari iPhone")
+                                        .font(.rajdhani(12, weight: .bold))
+                                }
+                                .foregroundColor(Color(hex: "FF6B6B"))
+                                .frame(maxWidth: .infinity)
+                                .frame(height: 40)
+                                .background(Color(hex: "171922"))
+                                .cornerRadius(10)
+                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color(hex: "FF1E27").opacity(0.3), lineWidth: 1))
+                            }
+                            .padding(.top, 8)
                         }
                     }
                 }
             }
             .padding(20)
+        }
+        .onAppear {
+            scanDeviceIPAs()
+        }
+        .sheet(isPresented: $showFilePicker) {
+            IPADocumentPicker { fileUrl in
+                let rawName = fileUrl.deletingPathExtension().lastPathComponent
+                let cleanTitle = rawName.isEmpty ? "IPA Game" : rawName
+                let cleanScheme = "\(cleanTitle.lowercased().filter { $0.isLetter || $0.isNumber })://"
+                let newGame = InstalledGame(
+                    id: UUID().uuidString,
+                    title: cleanTitle,
+                    bundleId: "com.goddatax.\(cleanTitle.lowercased())",
+                    scheme: cleanScheme
+                )
+                installedGames.append(newGame)
+                presentationMode.wrappedValue.dismiss()
+            }
         }
     }
 }

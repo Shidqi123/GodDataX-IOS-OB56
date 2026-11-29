@@ -17,9 +17,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>2.3.2</string>
+	<string>2.3.3</string>
 	<key>CFBundleVersion</key>
-	<string>232</string>
+	<string>233</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>Rajdhani-Bold.ttf</string>
@@ -45,12 +45,26 @@
 		<string>freefiremax</string>
 		<string>mobilelegends</string>
 		<string>pubgmobile</string>
+		<string>pubgm</string>
 		<string>codm</string>
 		<string>roblox</string>
 		<string>genshin</string>
+		<string>yuanshen</string>
 		<string>hok</string>
 		<string>subwaysurfers</string>
 		<string>brawlstars</string>
+		<string>clashofclans</string>
+		<string>clashroyale</string>
+		<string>efootball</string>
+		<string>fifamobile</string>
+		<string>easportsfc</string>
+		<string>minecraft</string>
+		<string>stumbleguys</string>
+		<string>amongus</string>
+		<string>eightballpool</string>
+		<string>wildrift</string>
+		<string>carxstreet</string>
+		<string>asphalt9</string>
 	</array>
 	<key>NSAppTransportSecurity</key>
 	<dict>
