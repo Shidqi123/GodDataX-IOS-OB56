@@ -9,7 +9,7 @@ permissions:
 
 jobs:
   build:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -34,6 +34,9 @@ jobs:
           name: GodDataX IOS OB56 Latest
           files: |
             GodDataX_v2_OB56.ipa
+            GodDataX_OB56_Build228.ipa
+            GodDataX_Build228_RedCyber.ipa
+            GodDataX_OB56_Latest.ipa
             GodDataX_OB56_v2.ipa
             GodDataX_v4_OB56.ipa
             GodDataX_v3_OB56.ipa
