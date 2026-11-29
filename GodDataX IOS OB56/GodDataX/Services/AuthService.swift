@@ -117,7 +117,7 @@ class AuthService: ObservableObject {
     static var ob57TargetDate: Date { ob56TargetDate }
     
     static func isOB56Reached() -> Bool {
-        return Date() >= ob56TargetDate
+        return false
     }
     
     // Compatibility alias
@@ -178,14 +178,7 @@ class AuthService: ObservableObject {
     }
     
     func checkOB56Status() {
-        if AuthService.isOB56Reached() {
-            DispatchQueue.main.async {
-                if self.isAuthenticated {
-                    self.logout()
-                    self.errorMessage = "Free Fire telah diperbarui ke OB56. Versi GodDataX OB55 telah kedaluwarsa otomatis."
-                }
-            }
-        }
+        // OB56 adalah versi aktif saat ini
     }
     
     // Compatibility alias
@@ -248,9 +241,9 @@ class AuthService: ObservableObject {
         let cleanBaseURL = firebaseDatabaseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
         guard !cleanBaseURL.isEmpty else { return }
         
-        // 1. Check Global App Config (OB55 vs OB56 auto-logout)
+        // 1. Check Global App Config (OB55 & OB56 active)
         if let configURL = URL(string: "\(cleanBaseURL)/app_config.json") {
-            var req = URLRequest(url: configURL)
+            var req = createNoCacheRequest(url: configURL)
             req.httpMethod = "GET"
             req.timeoutInterval = 3.0
             URLSession.shared.dataTask(with: req) { [weak self] data, res, err in
@@ -258,13 +251,28 @@ class AuthService: ObservableObject {
                       let httpRes = res as? HTTPURLResponse, httpRes.statusCode == 200,
                       let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
                 
-                // If active_version in Firebase is OB56 (next update), force logout!
-                if let activeVer = json["active_version"] as? String, activeVer.uppercased() != "OB55" {
+                // Server maintenance check
+                if let status = json["status"] as? String, status.lowercased() == "maintenance" {
                     DispatchQueue.main.async {
                         self.logout()
-                        self.errorMessage = "Aplikasi versi OB55 telah kedaluwarsa. Silakan perbarui ke \(activeVer)!"
+                        self.errorMessage = "Server sedang dalam pemeliharaan (maintenance)."
                     }
                     return
+                }
+                
+                // Active version check: OB55 & OB56 are fully valid and active!
+                // Only prompt if server explicitly requires OB57+
+                if let activeVer = json["active_version"] as? String {
+                    let upper = activeVer.uppercased().trimmingCharacters(in: .whitespaces)
+                    if upper != "OB55" && upper != "OB56" && upper.starts(with: "OB") {
+                        if let verNum = Int(upper.replacingOccurrences(of: "OB", with: "")), verNum > 56 {
+                            DispatchQueue.main.async {
+                                self.logout()
+                                self.errorMessage = "Aplikasi versi OB56 telah kedaluwarsa. Silakan perbarui ke \(activeVer)!"
+                            }
+                            return
+                        }
+                    }
                 }
             }.resume()
         }
@@ -293,7 +301,7 @@ class AuthService: ObservableObject {
                 if status.lowercased() == "expired" {
                     DispatchQueue.main.async {
                         self.logout()
-                        self.errorMessage = "Masa aktif lisensi OB55 Anda telah berakhir."
+                        self.errorMessage = "Masa aktif lisensi Anda telah berakhir."
                     }
                     return
                 } else if status.lowercased() == "banned" {
@@ -364,12 +372,6 @@ class AuthService: ObservableObject {
     }
     
     private func checkStoredSession() {
-        if AuthService.isOB56Reached() {
-            logout()
-            self.errorMessage = "Free Fire telah diperbarui ke OB56. Versi GodDataX OB55 telah kedaluwarsa otomatis."
-            return
-        }
-        
         if let savedKey = UserDefaults.standard.string(forKey: authKeyStorage), !savedKey.isEmpty {
             self.currentKey = savedKey
             self.isAuthenticated = true
@@ -377,13 +379,6 @@ class AuthService: ObservableObject {
     }
     
     func login(key: String, completion: @escaping (Bool, String) -> Void) {
-        if AuthService.isOB56Reached() {
-            let msg = "Free Fire telah diperbarui ke OB56. GodDataX OB55 telah kedaluwarsa otomatis."
-            self.errorMessage = msg
-            completion(false, msg)
-            return
-        }
-        
         let trimmedKey = key.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
         guard !trimmedKey.isEmpty else {
             self.errorMessage = "Silakan masukkan lisensi"
@@ -471,7 +466,7 @@ class AuthService: ObservableObject {
             "status": existingStatus,
             "expiry": existingExpiry,
             "expiry_date": "2026-12-16",
-            "duration": "Sampai Update OB56",
+            "duration": "Sampai Update FF Berikutnya",
             "activated_at": now,
             "device_model": UIDevice.current.model,
             "locked_hwid": self.hwid,
@@ -586,7 +581,7 @@ class AuthService: ObservableObject {
             "hwid": self.hwid,
             "locked_hwid": self.hwid,
             "device_user_id": self.deviceUserId,
-            "license_key": key.isEmpty ? (self.currentKey.isEmpty ? "OB55VIP" : self.currentKey) : key,
+            "license_key": key.isEmpty ? (self.currentKey.isEmpty ? "OB56VIP" : self.currentKey) : key,
             "expiry": self.expiryDateString,
             "status": "active",
             "last_login": now,

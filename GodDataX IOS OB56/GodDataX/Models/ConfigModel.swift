@@ -2,8 +2,8 @@ import SwiftUI
 
 struct AppConfig {
     static let appName = "GodDataX iOS"
-    static let appVersion = "2.2.7 (Build 227)"
-    static let targetOBVersion = "OB55"
+    static let appVersion = "2.3.2 (Build 232)"
+    static let targetOBVersion = "OB56"
     static let developer = "Kutoo"
     static let minIOS = "15.0"
     static let supportedVersions = "iOS 15.0 - 18.x"
