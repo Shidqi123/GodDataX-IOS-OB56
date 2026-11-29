@@ -38,10 +38,6 @@ struct LoginView: View {
                         .foregroundColor(.white)
                         .kerning(1.6)
                 }
-                        .font(.rajdhani(32, weight: .bold))
-                        .foregroundColor(.white)
-                        .kerning(1.6)
-                }
                 .onAppear {
                     logoPulse = true
                 }
