@@ -50,9 +50,9 @@ class AuthService: ObservableObject {
     static func getOB56CountdownString(dayLabel: String = "Hari") -> String {
         let calendar = Calendar.current
         var comps = DateComponents()
-        comps.year = 2026
-        comps.month = 12
-        comps.day = 16
+        comps.year = 2027
+        comps.month = 2
+        comps.day = 12
         comps.hour = 0
         comps.minute = 0
         comps.second = 0
@@ -104,13 +104,13 @@ class AuthService: ObservableObject {
     
     static let ob56TargetDate: Date = {
         var comps = DateComponents()
-        comps.year = 2026
-        comps.month = 12
-        comps.day = 16
+        comps.year = 2027
+        comps.month = 2
+        comps.day = 12
         comps.hour = 0
         comps.minute = 0
         comps.second = 0
-        return Calendar.current.date(from: comps) ?? Date(timeIntervalSince1970: 1797379200)
+        return Calendar.current.date(from: comps) ?? Date(timeIntervalSince1970: 1802390400)
     }()
     
     // Compatibility alias
@@ -137,16 +137,12 @@ class AuthService: ObservableObject {
         // Bersihkan total seluruh HTTP cache di URLCache shared
         URLCache.shared.removeAllCachedResponses()
         
-        // Deteksi Instalasi Baru / Fresh Install / Update Build
-        let currentBuild = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "230"
+        // Deteksi Instalasi Baru / Update Build:
+        // Pertahankan HWID & Device User ID di Keychain agar lisensi yang sudah dikunci ke iPhone ini tidak tertolak setelah update IPA!
+        let currentBuild = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "236"
         let activeBuild = UserDefaults.standard.string(forKey: "goddatax_active_build")
         if activeBuild != currentBuild {
-            // Fresh install / build baru terdeteksi:
-            // Hapus tuntas sesi lama, cache lisensi, dan data tersimpan sebelumnya
-            UserDefaults.standard.removeObject(forKey: authKeyStorage)
-            UserDefaults.standard.removeObject(forKey: hwidStorage)
-            UserDefaults.standard.removeObject(forKey: deviceUserStorage)
-            KeychainHelper.clearAll()
+            URLCache.shared.removeAllCachedResponses()
             UserDefaults.standard.set(currentBuild, forKey: "goddatax_active_build")
         }
         
@@ -379,8 +375,9 @@ class AuthService: ObservableObject {
     }
     
     func login(key: String, completion: @escaping (Bool, String) -> Void) {
-        let trimmedKey = key.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
-        guard !trimmedKey.isEmpty else {
+        let rawTrimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        let upperKey = rawTrimmed.uppercased()
+        guard !rawTrimmed.isEmpty else {
             self.errorMessage = "Silakan masukkan lisensi"
             completion(false, "Silakan masukkan lisensi")
             return
@@ -389,22 +386,19 @@ class AuthService: ObservableObject {
         isVerifying = true
         errorMessage = nil
         
-        // 1. Attempt Realtime Database verification via Firebase REST API
-        verifyWithFirebase(key: trimmedKey) { [weak self] isFirebaseValid, firebaseMsg in
+        // 1. Attempt Realtime Database verification via Firebase REST API (mendukung huruf kecil/besar seperti "gdx", "sai", "GDX-IOS-01")
+        verifyWithFirebase(key: rawTrimmed) { [weak self] isFirebaseValid, matchedKey, firebaseMsg in
             guard let self = self else { return }
             
             DispatchQueue.main.async {
                 if isFirebaseValid {
-                    self.lockLicenseToThisDevice(key: trimmedKey)
-                    self.acceptLogin(key: trimmedKey, completion: completion)
-                } else if firebaseMsg.contains("1 License = 1 Device") || firebaseMsg.contains("1 License = 1 Perangkat") || firebaseMsg.contains("sudah digunakan") || firebaseMsg.contains("terkunci") {
-                    // STERN REJECTION: If already used by another device, REJECT!
+                    self.acceptLogin(key: matchedKey, completion: completion)
+                } else if firebaseMsg.contains("1 License = 1 Device") || firebaseMsg.contains("1 License = 1 Perangkat") || firebaseMsg.contains("sudah digunakan") || firebaseMsg.contains("terkunci") || firebaseMsg.contains("kedaluwarsa") || firebaseMsg.contains(" tidak aktif") {
                     self.isVerifying = false
                     self.errorMessage = firebaseMsg
                     completion(false, firebaseMsg)
-                } else if self.validKeyHashes.contains(SecurityShield.sha256(trimmedKey)) || trimmedKey.hasPrefix("GDX-IOS-") {
-                    // Pre-approved key: check if locked in Firebase or lock it now
-                    self.checkPreApprovedKeyLock(key: trimmedKey) { isLockedToOther in
+                } else if self.validKeyHashes.contains(SecurityShield.sha256(upperKey)) || upperKey.hasPrefix("GDX-IOS-") {
+                    self.checkPreApprovedKeyLock(key: upperKey) { isLockedToOther in
                         DispatchQueue.main.async {
                             if isLockedToOther {
                                 self.isVerifying = false
@@ -412,8 +406,8 @@ class AuthService: ObservableObject {
                                 self.errorMessage = msg
                                 completion(false, msg)
                             } else {
-                                self.lockLicenseToThisDevice(key: trimmedKey)
-                                self.acceptLogin(key: trimmedKey, completion: completion)
+                                self.lockLicenseToThisDevice(key: upperKey)
+                                self.acceptLogin(key: upperKey, completion: completion)
                             }
                         }
                     }
@@ -459,13 +453,15 @@ class AuthService: ObservableObject {
         let now = formatter.string(from: Date())
         
         let existingExpiry = existingDict?["expiry"] as? String ?? AuthService.getOB56CountdownString()
+        let existingExpiryDate = existingDict?["expiry_date"] as? String ?? "2027-02-12"
         let existingStatus = existingDict?["status"] as? String ?? "active"
         
         // Auto-generate all required child fields in Firebase Realtime Database
         let payload: [String: Any] = [
+            "active": true,
             "status": existingStatus,
             "expiry": existingExpiry,
-            "expiry_date": "2026-12-16",
+            "expiry_date": existingExpiryDate,
             "duration": "Sampai Update FF Berikutnya",
             "activated_at": now,
             "device_model": UIDevice.current.model,
@@ -506,67 +502,108 @@ class AuthService: ObservableObject {
         return req
     }
     
-    /// Queries Firebase Realtime Database REST API for license status and checks 1 License 1 Device lock
-    private func verifyWithFirebase(key: String, completion: @escaping (Bool, String) -> Void) {
+    /// Queries Firebase Realtime Database REST API (case-insensitive key match + 1 License 1 Device lock)
+    private func verifyWithFirebase(key: String, completion: @escaping (Bool, String, String) -> Void) {
         let cleanBaseURL = firebaseDatabaseURL.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
-        guard let url = URL(string: "\(cleanBaseURL)/licenses/\(key).json") else {
-            completion(false, "Invalid URL")
+        let encodedKey = key.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? key
+        guard let directURL = URL(string: "\(cleanBaseURL)/licenses/\(encodedKey).json") else {
+            completion(false, key, "Invalid URL")
             return
         }
         
-        var request = createNoCacheRequest(url: url)
+        var request = createNoCacheRequest(url: directURL)
         request.httpMethod = "GET"
-        request.timeoutInterval = 4.0
+        request.timeoutInterval = 5.0
         
         URLSession.shared.dataTask(with: request) { [weak self] data, response, error in
             guard let self = self else { return }
-            guard let data = data, error == nil,
-                  let httpRes = response as? HTTPURLResponse, httpRes.statusCode == 200,
-                  let jsonString = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
-                  jsonString != "null", !jsonString.isEmpty else {
-                completion(false, "License salah!")
+            if let data = data, error == nil,
+               let httpRes = response as? HTTPURLResponse, httpRes.statusCode == 200,
+               let jsonString = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines),
+               jsonString != "null", !jsonString.isEmpty {
+                let parsed = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])
+                self.evaluateLicenseValue(parsed, rawString: jsonString, actualKey: key, completion: completion)
                 return
             }
             
-            if let dict = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] {
-                // 1. Check status (banned/expired)
-                if let status = dict["status"] as? String, (status.lowercased() == "expired" || status.lowercased() == "banned") {
-                    completion(false, "Lisensi telah kedaluwarsa atau dinonaktifkan")
-                    return
-                }
-                if let active = dict["active"] as? Bool, !active {
-                    completion(false, "Lisensi tidak aktif")
-                    return
-                }
-                
-                // 2. Strict 1 License 1 Device Lock
-                if let lockedHwid = dict["locked_hwid"] as? String, !lockedHwid.isEmpty {
-                    if lockedHwid != self.hwid {
-                        completion(false, "License sudah digunakan di iPhone lain (1 License = 1 Device)!")
-                        return
-                    }
-                } else if let boundDevice = dict["device_id"] as? String, !boundDevice.isEmpty {
-                    if boundDevice != self.hwid && boundDevice != self.deviceUserId {
-                        completion(false, "License sudah digunakan di iPhone lain (1 License = 1 Device)!")
-                        return
-                    }
-                } else {
-                    // Lock license to this device and populate all child fields in Firebase
-                    self.lockLicenseToThisDevice(key: key, existingDict: dict)
-                }
-                
-                completion(true, "Akses Lisensi Diterima")
-            } else {
-                // Lisensi ditambahkan secara simpel di Firebase Console (misal: "GDX-IOS-02": true atau "active")
-                if jsonString.contains("\"active\":false") || jsonString.contains("\"status\":\"expired\"") || jsonString.lowercased().contains("banned") {
-                    completion(false, "Lisensi telah kedaluwarsa")
-                } else {
-                    // Otomatis ubah menjadi menu lengkap (status, expiry, device_model, locked_hwid) di Firebase!
-                    self.lockLicenseToThisDevice(key: key)
-                    completion(true, "Akses Lisensi Diterima")
-                }
+            // Fallback: Fetch /licenses.json and match key case-insensitively (e.g. "gdx" vs "GDX", "sai" vs "SAI")
+            guard let allURL = URL(string: "\(cleanBaseURL)/licenses.json") else {
+                completion(false, key, "License salah!")
+                return
             }
+            var allReq = self.createNoCacheRequest(url: allURL)
+            allReq.httpMethod = "GET"
+            allReq.timeoutInterval = 5.0
+            
+            URLSession.shared.dataTask(with: allReq) { [weak self] allData, allRes, allErr in
+                guard let self = self else { return }
+                guard let allData = allData, allErr == nil,
+                      let httpRes = allRes as? HTTPURLResponse, httpRes.statusCode == 200,
+                      let allDict = (try? JSONSerialization.jsonObject(with: allData)) as? [String: Any] else {
+                    completion(false, key, "License salah!")
+                    return
+                }
+                
+                let targetLower = key.lowercased()
+                if let matchedPair = allDict.first(where: { $0.key.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == targetLower }) {
+                    let actualFirebaseKey = matchedPair.key
+                    let rawFragment: String
+                    if let subData = try? JSONSerialization.data(withJSONObject: matchedPair.value, options: [.fragmentsAllowed]),
+                       let str = String(data: subData, encoding: .utf8) {
+                        rawFragment = str
+                    } else {
+                        rawFragment = "\(matchedPair.value)"
+                    }
+                    self.evaluateLicenseValue(matchedPair.value, rawString: rawFragment, actualKey: actualFirebaseKey, completion: completion)
+                } else {
+                    completion(false, key, "License salah!")
+                }
+            }.resume()
         }.resume()
+    }
+    
+    private func evaluateLicenseValue(_ value: Any?, rawString: String, actualKey: String, completion: @escaping (Bool, String, String) -> Void) {
+        if let dict = value as? [String: Any] {
+            if let status = dict["status"] as? String, (status.lowercased() == "expired" || status.lowercased() == "banned") {
+                completion(false, actualKey, "Lisensi telah kedaluwarsa atau dinonaktifkan")
+                return
+            }
+            if let active = dict["active"] as? Bool, !active {
+                completion(false, actualKey, "Lisensi tidak aktif")
+                return
+            }
+            
+            if let lockedHwid = dict["locked_hwid"] as? String, !lockedHwid.isEmpty {
+                if lockedHwid != self.hwid {
+                    completion(false, actualKey, "License sudah digunakan di iPhone lain (1 License = 1 Device)!")
+                    return
+                }
+            } else if let boundDevice = dict["device_id"] as? String, !boundDevice.isEmpty {
+                if boundDevice != self.hwid && boundDevice != self.deviceUserId {
+                    completion(false, actualKey, "License sudah digunakan di iPhone lain (1 License = 1 Device)!")
+                    return
+                }
+            } else {
+                self.lockLicenseToThisDevice(key: actualKey, existingDict: dict)
+            }
+            
+            completion(true, actualKey, "Akses Lisensi Diterima")
+        } else if let boolVal = value as? Bool {
+            if boolVal {
+                self.lockLicenseToThisDevice(key: actualKey)
+                completion(true, actualKey, "Akses Lisensi Diterima")
+            } else {
+                completion(false, actualKey, "Lisensi tidak aktif")
+            }
+        } else {
+            let lower = rawString.lowercased()
+            if lower == "false" || lower.contains("\"active\":false") || lower.contains("\"status\":\"expired\"") || lower.contains("banned") || lower.contains("inactive") {
+                completion(false, actualKey, "Lisensi telah kedaluwarsa")
+            } else {
+                self.lockLicenseToThisDevice(key: actualKey)
+                completion(true, actualKey, "Akses Lisensi Diterima")
+            }
+        }
     }
     
     /// Records iOS user login & HWID into Firebase Realtime Database: /users/{deviceUserId}.json

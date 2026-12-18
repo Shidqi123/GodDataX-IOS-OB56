@@ -303,7 +303,7 @@ struct MainDashboardView: View {
                                         )
                                 )
                             }
-                            .buttonStyle(PlainButtonStyle())
+                            .buttonStyle(TactileScaleButtonStyle())
                             
                             Button(action: triggerMemoryOptimization) {
                                 HStack(spacing: 10) {
@@ -339,7 +339,7 @@ struct MainDashboardView: View {
                                         )
                                 )
                             }
-                            .buttonStyle(PlainButtonStyle())
+                            .buttonStyle(TactileScaleButtonStyle())
                         }
                         .padding(.horizontal, 20)
                     }
@@ -605,7 +605,7 @@ struct GameCompactRow: View {
                     .stroke(Color.white.opacity(0.14), lineWidth: 1)
             )
         }
-        .buttonStyle(PlainButtonStyle())
+        .buttonStyle(TactileScaleButtonStyle())
     }
 }
 
