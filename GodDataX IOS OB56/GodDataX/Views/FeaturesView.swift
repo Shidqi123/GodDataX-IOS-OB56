@@ -13,6 +13,7 @@ struct FeaturesView: View {
     @AppStorage("feat_network_qos") private var networkQoS = false
     @AppStorage("feat_dns_optimize") private var dnsOptimize = false
     @AppStorage("feat_audio_latency") private var audioLatency = false
+    @AppStorage("feat_bg_suspend") private var bgSuspend = false
     
     var body: some View {
         ScrollView(showsIndicators: false) {
@@ -102,6 +103,17 @@ struct FeaturesView: View {
                                 engine.setNetworkQoS(enabled: val)
                                 audioLatency = val
                                 engine.setLowLatencyAudio(enabled: val)
+                            }
+                        )
+                        
+                        Divider().background(Color.white.opacity(0.08))
+                        
+                        CustomToggleRow(
+                            title: lang.text(id: "Suspensi Tugas Background", en: "Background Task Suspension"),
+                            subtitle: lang.text(id: "Turunkan prioritas proses latar agar CPU fokus ke game", en: "Lower background task priority to keep CPU focused on game"),
+                            isOn: $bgSuspend,
+                            onChange: { val in
+                                engine.setBackgroundSuspension(enabled: val)
                             }
                         )
                     }
