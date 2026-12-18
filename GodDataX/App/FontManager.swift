@@ -4,12 +4,12 @@ import CoreText
 public enum AppFont {
     public static func registerFonts() {
         let fonts = [
-            "axgc_regular",
-            "axgc_medium",
-            "axgc_semibold",
-            "axgc_bold",
-            "axgc_extrabold",
-            "condensed",
+            "goddatax_regular",
+            "goddatax_medium",
+            "goddatax_semibold",
+            "goddatax_bold",
+            "goddatax_extrabold",
+            "goddatax_condensed",
             "Rajdhani-Bold",
             "Rajdhani-SemiBold",
             "Rajdhani-Medium",
@@ -31,7 +31,7 @@ public enum AppFont {
 }
 
 extension Font {
-    public static func axgc(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
+    public static func goddatax(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
         let fontName: String
         switch weight {
         case .heavy, .black:
@@ -60,6 +60,6 @@ extension Font {
     }
     
     public static func rajdhani(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
-        return axgc(size, weight: weight)
+        return goddatax(size, weight: weight)
     }
 }

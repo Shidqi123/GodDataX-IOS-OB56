@@ -43,14 +43,14 @@ struct FeaturesView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 16) {
-                // RedCorner-style Header + Active Module Pill
+                // GodDataX Header + Active Module Pill
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(lang.text(id: "Fitur GDX", en: "GDX Features"))
-                            .font(.axgc(28, weight: .bold))
+                            .font(.goddatax(28, weight: .bold))
                             .foregroundColor(.white)
                         Text(lang.text(id: "Kontrol Sentuhan & Optimasi iOS", en: "Touch Control & iOS Engine"))
-                            .font(.axgc(12, weight: .medium))
+                            .font(.goddatax(12, weight: .medium))
                             .foregroundColor(Color(hex: "B8BEC9"))
                     }
                     
@@ -58,7 +58,7 @@ struct FeaturesView: View {
                     
                     HStack(spacing: 6) {
                         Text("AKTIF")
-                            .font(.axgc(10.5, weight: .bold))
+                            .font(.goddatax(10.5, weight: .bold))
                             .foregroundColor(Color(hex: "FCA5A5"))
                             .padding(.horizontal, 7)
                             .padding(.vertical, 3)
@@ -68,7 +68,7 @@ struct FeaturesView: View {
                             )
                         
                         Text("\(engine.activeOptimizationsCount) / 11")
-                            .font(.axgc(12.5, weight: .bold))
+                            .font(.goddatax(12.5, weight: .bold))
                             .foregroundColor(.white)
                     }
                     .padding(.horizontal, 10)
@@ -85,7 +85,7 @@ struct FeaturesView: View {
                 .padding(.horizontal, 20)
                 .padding(.top, 10)
                 
-                // RedCorner-style Category Filter Pills (Semua | Fitur GDX | Optimasi)
+                // GodDataX Category Filter Pills (Semua | Fitur GDX | Optimasi)
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
                         ForEach(FeatureFilterTab.allCases) { tab in
@@ -101,7 +101,7 @@ struct FeaturesView: View {
                                     Image(systemName: tab.iconName)
                                         .font(.system(size: 13, weight: .semibold))
                                     Text(tab.title(lang: lang))
-                                        .font(.axgc(13.5, weight: .bold))
+                                        .font(.goddatax(13.5, weight: .bold))
                                 }
                                 .foregroundColor(isSelected ? .white : Color(hex: "D1D5DB"))
                                 .padding(.horizontal, 16)
@@ -254,7 +254,7 @@ struct FeaturesView: View {
                 .fill(Color(hex: "D91B24"))
                 .frame(width: 3.5, height: 16)
             Text(text)
-                .font(.axgc(15, weight: .bold))
+                .font(.goddatax(15, weight: .bold))
                 .foregroundColor(.white)
         }
         .padding(.horizontal, 20)

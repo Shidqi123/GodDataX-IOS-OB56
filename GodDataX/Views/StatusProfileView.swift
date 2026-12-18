@@ -15,21 +15,21 @@ struct StatusProfileView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 16) {
-                // RedCorner-style Header + iOS Badge
+                // GodDataX Header + iOS Badge
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(lang.text(id: "Informasi", en: "Info"))
-                            .font(.axgc(28, weight: .bold))
+                            .font(.goddatax(28, weight: .bold))
                             .foregroundColor(.white)
                         Text(lang.text(id: "Perangkat & Setelan", en: "Device & Settings"))
-                            .font(.axgc(12, weight: .medium))
+                            .font(.goddatax(12, weight: .medium))
                             .foregroundColor(Color(hex: "B8BEC9"))
                     }
                     
                     Spacer()
                     
                     Text("iOS \(currentIOSVersion)")
-                        .font(.axgc(12, weight: .bold))
+                        .font(.goddatax(12, weight: .bold))
                         .foregroundColor(Color(hex: "4ADE80"))
                         .padding(.horizontal, 10)
                         .padding(.vertical, 6)

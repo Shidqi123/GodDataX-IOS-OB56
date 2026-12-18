@@ -23,7 +23,7 @@ struct DashboardNotice: Identifiable {
     let message: String
 }
 
-/// RedCorner-inspired Hero Lobby Card (GodDataX Slate Grey & Red theme, NO Game Space & NO Energy)
+/// GodDataX Hero Lobby Card (GodDataX Slate Grey & Red theme, NO Game Space & NO Energy)
 struct LobbyHeroCard: View {
     @ObservedObject var authService = AuthService.shared
     @ObservedObject var engine = GamingEngineService.shared
@@ -33,7 +33,7 @@ struct LobbyHeroCard: View {
     
     var body: some View {
         ZStack(alignment: .trailing) {
-            // Subtle RedCorner-style watermark emblem on the right side
+            // Subtle GodDataX watermark emblem on the right side
             Image("logo")
                 .resizable()
                 .interpolation(.high)
@@ -46,12 +46,12 @@ struct LobbyHeroCard: View {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("GODDATAX")
-                        .font(.axgc(11, weight: .semibold))
+                        .font(.goddatax(11, weight: .semibold))
                         .foregroundColor(Color(hex: "FCA5A5"))
                         .kerning(1.1)
                     
                     Text("IOS PANEL")
-                        .font(.axgc(27, weight: .bold))
+                        .font(.goddatax(27, weight: .bold))
                         .foregroundColor(.white)
                     
                     Text("\(AppConfig.targetOBVersion) | iOS \(UIDevice.current.systemVersion)")
@@ -63,11 +63,11 @@ struct LobbyHeroCard: View {
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(lang.text(id: "Sesi IPA Aktif", en: "Active IPA Session"))
-                            .font(.axgc(11, weight: .medium))
+                            .font(.goddatax(11, weight: .medium))
                             .foregroundColor(Color(hex: "D1D5DB"))
                         
                         Text(formatSessionTimer(elapsedSeconds))
-                            .font(.axgc(20, weight: .bold))
+                            .font(.goddatax(20, weight: .bold))
                             .foregroundColor(.white)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -84,16 +84,16 @@ struct LobbyHeroCard: View {
                     
                     VStack(alignment: .leading, spacing: 2) {
                         Text(lang.text(id: "Total Main", en: "Total Playtime"))
-                            .font(.axgc(11, weight: .medium))
+                            .font(.goddatax(11, weight: .medium))
                             .foregroundColor(Color(hex: "D1D5DB"))
                         
                         HStack(alignment: .lastTextBaseline, spacing: 6) {
                             Text(totalCombinedPlaytime())
-                                .font(.axgc(20, weight: .bold))
+                                .font(.goddatax(20, weight: .bold))
                                 .foregroundColor(.white)
                             
                             Text("\(engine.totalCombinedPlayCount())x")
-                                .font(.axgc(12, weight: .bold))
+                                .font(.goddatax(12, weight: .bold))
                                 .foregroundColor(Color(hex: "FCA5A5"))
                         }
                     }
@@ -163,14 +163,14 @@ struct MainDashboardView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 16) {
-                // 1. RedCorner-style Top Bar ("Lobi" + "By GodDataX" on left, [ID] [user-xxxxxxx] on right)
+                // 1. GodDataX Top Bar ("Lobi" + "By GodDataX" on left, [ID] [user-xxxxxxx] on right)
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 1) {
                         Text(lang.text(id: "Lobi", en: "Lobby"))
-                            .font(.axgc(28, weight: .bold))
+                            .font(.goddatax(28, weight: .bold))
                             .foregroundColor(.white)
                         Text("By GodDataX")
-                            .font(.axgc(12, weight: .medium))
+                            .font(.goddatax(12, weight: .medium))
                             .foregroundColor(Color(hex: "B8BEC9"))
                     }
                     
@@ -178,7 +178,7 @@ struct MainDashboardView: View {
                     
                     HStack(spacing: 7) {
                         Text("ID")
-                            .font(.axgc(10.5, weight: .bold))
+                            .font(.goddatax(10.5, weight: .bold))
                             .foregroundColor(Color(hex: "FCA5A5"))
                             .padding(.horizontal, 6)
                             .padding(.vertical, 3)
@@ -188,7 +188,7 @@ struct MainDashboardView: View {
                             )
                         
                         Text(authService.deviceUserId)
-                            .font(.axgc(12.5, weight: .bold))
+                            .font(.goddatax(12.5, weight: .bold))
                             .foregroundColor(.white)
                             .lineLimit(1)
                     }
@@ -210,7 +210,7 @@ struct MainDashboardView: View {
                 LobbyHeroCard()
                     .padding(.horizontal, 20)
                 
-                // 3. Perpustakaan Game Section (RedCorner style header with vertical red bar + auto-hide uninstalled)
+                // 3. Perpustakaan Game Section (GodDataX style header with vertical red bar + auto-hide uninstalled)
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 8) {
                         RoundedRectangle(cornerRadius: 2, style: .continuous)
@@ -218,7 +218,7 @@ struct MainDashboardView: View {
                             .frame(width: 3.5, height: 16)
                         
                         Text(lang.text(id: "Perpustakaan Game", en: "Game Library"))
-                            .font(.axgc(16, weight: .bold))
+                            .font(.goddatax(16, weight: .bold))
                             .foregroundColor(.white)
                         
                         Text("\(installedGames.count)")
@@ -233,7 +233,7 @@ struct MainDashboardView: View {
                         GlassCard(borderColor: Color.white.opacity(0.10), cornerRadius: 18) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(lang.text(id: "Free Fire Belum Terpasang", en: "Free Fire Not Installed"))
-                                    .font(.axgc(16, weight: .bold))
+                                    .font(.goddatax(16, weight: .bold))
                                     .foregroundColor(.white)
                                 Text(lang.text(
                                     id: "Instal Free Fire atau Free Fire MAX di iPhone Anda agar muncul otomatis di sini.",
@@ -275,7 +275,7 @@ struct MainDashboardView: View {
                             .frame(width: 3.5, height: 16)
                         
                         Text(lang.text(id: "Utilitas Sistem", en: "System Utilities"))
-                            .font(.axgc(16, weight: .bold))
+                            .font(.goddatax(16, weight: .bold))
                             .foregroundColor(.white)
                     }
                     .padding(.horizontal, 20)
@@ -294,7 +294,7 @@ struct MainDashboardView: View {
                                 
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(lang.text(id: "Muat Ulang UI", en: "Reload UI"))
-                                        .font(.axgc(14, weight: .bold))
+                                        .font(.goddatax(14, weight: .bold))
                                         .foregroundColor(.white)
                                         .lineLimit(1)
                                         .minimumScaleFactor(0.85)
@@ -332,7 +332,7 @@ struct MainDashboardView: View {
                                 
                                 VStack(alignment: .leading, spacing: 2) {
                                     Text(lang.text(id: "Bersihkan RAM", en: "Flush RAM"))
-                                        .font(.axgc(14, weight: .bold))
+                                        .font(.goddatax(14, weight: .bold))
                                         .foregroundColor(.white)
                                         .lineLimit(1)
                                     Text(lang.text(id: "Kosongkan buffer", en: "Purge buffer"))
@@ -482,7 +482,7 @@ struct MainDashboardView: View {
     }
 }
 
-/// RedCorner-inspired Game Row with Free Fire Artwork fade, clock playtime + launch count, and squircle chevron
+/// GodDataX Game Row with Free Fire Artwork fade, clock playtime + launch count, and squircle chevron
 struct GameCompactRow: View {
     let title: String
     let bundleId: String
@@ -510,7 +510,7 @@ struct GameCompactRow: View {
                 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
-                        .font(.axgc(17, weight: .bold))
+                        .font(.goddatax(17, weight: .bold))
                         .foregroundColor(.white)
                     
                     HStack(spacing: 6) {
@@ -578,7 +578,7 @@ struct GameCompactRow: View {
     }
 }
 
-/// RedCorner-inspired Launch Bottom Sheet (NO Energy badges, NO Game Space, GodDataX Slate Grey & Red theme)
+/// GodDataX Launch Bottom Sheet (NO Energy badges, NO Game Space, GodDataX Slate Grey & Red theme)
 struct GameLaunchSheet: View {
     let game: GameLaunchInfo
     let onClose: () -> Void
@@ -592,7 +592,7 @@ struct GameLaunchSheet: View {
     
     var body: some View {
         VStack(spacing: 0) {
-            // Top Artwork Header Banner (RedCorner-style edge-to-edge top image fade + handle pill)
+            // Top Artwork Header Banner (GodDataX edge-to-edge top image fade + handle pill)
             ZStack(alignment: .top) {
                 ZStack {
                     Color(hex: "1A1C21")
@@ -635,7 +635,7 @@ struct GameLaunchSheet: View {
                         
                         VStack(alignment: .leading, spacing: 4) {
                             Text(game.title)
-                                .font(.axgc(19, weight: .bold))
+                                .font(.goddatax(19, weight: .bold))
                                 .foregroundColor(.white)
                             
                             Text(game.bundleId)
@@ -659,7 +659,7 @@ struct GameLaunchSheet: View {
                                 )
                                 
                                 Text("\(engine.playCount(for: game.bundleId))x Main")
-                                    .font(.axgc(11, weight: .bold))
+                                    .font(.goddatax(11, weight: .bold))
                                     .foregroundColor(Color(hex: "FCA5A5"))
                                     .padding(.horizontal, 7)
                                     .padding(.vertical, 3)
@@ -673,7 +673,7 @@ struct GameLaunchSheet: View {
                         Spacer()
                         
                         Text(AppConfig.targetOBVersion)
-                            .font(.axgc(12, weight: .bold))
+                            .font(.goddatax(12, weight: .bold))
                             .foregroundColor(Color(hex: "FCA5A5"))
                             .padding(.horizontal, 8)
                             .padding(.vertical, 4)
@@ -688,10 +688,10 @@ struct GameLaunchSheet: View {
             
             VStack(alignment: .leading, spacing: 14) {
                 Text(lang.text(id: "Pilih Mode Peluncuran", en: "Select Launch Mode"))
-                    .font(.axgc(15, weight: .bold))
+                    .font(.goddatax(15, weight: .bold))
                     .foregroundColor(.white)
                 
-                // RedCorner-style 2-Card Mode Grid with Checkmark on Active Card
+                // GodDataX 2-Card Mode Grid with Checkmark on Active Card
                 HStack(spacing: 12) {
                     modeCard(
                         title: "Competitive",
@@ -724,7 +724,7 @@ struct GameLaunchSheet: View {
                         HStack {
                             Spacer()
                             Text(lang.text(id: "Geser untuk Membuka Game", en: "Slide to Launch Game"))
-                                .font(.axgc(14, weight: .bold))
+                                .font(.goddatax(14, weight: .bold))
                                 .foregroundColor(Color(hex: "D1D5DB"))
                                 .padding(.trailing, 22)
                         }
@@ -799,7 +799,7 @@ struct GameLaunchSheet: View {
                         .foregroundColor(isSelected ? Color(hex: "FF2934") : Color(hex: "D1D5DB"))
                     
                     Text(title)
-                        .font(.axgc(15.5, weight: .bold))
+                        .font(.goddatax(15.5, weight: .bold))
                         .foregroundColor(.white)
                     
                     Text(subtitle)
@@ -880,18 +880,18 @@ struct BottomNoticeCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(title)
-                .font(.axgc(21, weight: .bold))
+                .font(.goddatax(21, weight: .bold))
                 .foregroundColor(.white)
             
             Text(message)
-                .font(.axgc(15, weight: .medium))
+                .font(.goddatax(15, weight: .medium))
                 .foregroundColor(Color(hex: "D1D5DB"))
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
             
             Button(action: onDismiss) {
                 Text("Tutup")
-                    .font(.axgc(16, weight: .bold))
+                    .font(.goddatax(16, weight: .bold))
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
                     .frame(height: 48)
