@@ -559,6 +559,21 @@ class GamingEngineService: ObservableObject {
         
         let haptic = UIImpactFeedbackGenerator(style: .medium)
         haptic.impactOccurred()
+        
+        // Apply runtime iOS optimizations directly for the chosen launch profile
+        // without overriding the user's FeaturesView toggle switches on startup.
+        if mode == "Competitive" {
+            setDisplayAntiSleep(enabled: true)
+            setHighPerformanceQoS(enabled: true)
+            setTouchSamplingBoost(enabled: true)
+            setLowLatencyAudio(enabled: true)
+            setNetworkQoS(enabled: true)
+        } else {
+            setDisplayAntiSleep(enabled: false)
+            setLowLatencyAudio(enabled: false)
+            setBackgroundSuspension(enabled: true)
+            setMemoryPurge(enabled: true)
+        }
         recalculateActiveCount()
     }
     

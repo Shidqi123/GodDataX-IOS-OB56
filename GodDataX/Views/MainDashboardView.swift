@@ -651,7 +651,7 @@ struct GameLaunchSheet: View {
                         
                         Spacer()
                         
-                        VStack(alignment: .trailing, spacing: 4) {
+                        VStack(alignment: .trailing, spacing: 3) {
                             let ver = iconManager.getVersion(for: game.bundleId)
                             let relCode = iconManager.getReleaseCode(for: game.bundleId)
                             if !ver.isEmpty {
@@ -664,21 +664,6 @@ struct GameLaunchSheet: View {
                                     .font(.condensed(10.5))
                                     .foregroundColor(Color(hex: "B8BEC9"))
                             }
-                            
-                            Button(action: onClose) {
-                                ZStack {
-                                    RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                        .fill(Color(hex: "1A1C21").opacity(0.85))
-                                        .frame(width: 30, height: 30)
-                                    Image(systemName: "xmark")
-                                        .font(.system(size: 11, weight: .bold))
-                                        .foregroundColor(Color(hex: "D1D5DB"))
-                                }
-                                .frame(minWidth: 44, minHeight: 44)
-                                .contentShape(Rectangle())
-                            }
-                            .buttonStyle(PlainButtonStyle())
-                            .accessibilityLabel("Tutup")
                         }
                     }
                     .padding(.horizontal, 18)

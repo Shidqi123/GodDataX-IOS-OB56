@@ -34,6 +34,7 @@ jobs:
           name: GodDataX IOS OB56 Latest
           files: |
             GodDataX_v2_OB56.ipa
+            GodDataX_OB56_Build242.ipa
             GodDataX_OB56_Build241.ipa
             GodDataX_OB56_Build240.ipa
             GodDataX_OB56_Build239.ipa

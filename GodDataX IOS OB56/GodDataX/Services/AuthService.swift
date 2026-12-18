@@ -12,6 +12,7 @@ class AuthService: ObservableObject {
     @Published var expiryDateString: String = AuthService.getOB56CountdownString()
     @Published var errorMessage: String?
     @Published var isVerifying: Bool = false
+    @Published var isOB57Expired: Bool = false
     public let sessionStartTime = Date()
     
     // Encrypted Firebase Realtime Database URL (XOR 0x5A) - string tidak terbaca di binary
@@ -182,16 +183,58 @@ class AuthService: ObservableObject {
         }
         
         sessionMonitorTimer?.invalidate()
-        sessionMonitorTimer = Timer.scheduledTimer(withTimeInterval: 30.0, repeats: true) { [weak self] _ in
-            self?.checkOB56Status()
+        sessionMonitorTimer = Timer.scheduledTimer(withTimeInterval: 10.0, repeats: true) { [weak self] _ in
+            self?.checkOB57UpdateRealtime()
             if self?.isAuthenticated == true {
                 self?.syncUserWithFirebase()
             }
         }
+        checkOB57UpdateRealtime()
     }
     
     func checkOB56Status() {
-        // OB56 adalah versi aktif saat ini
+        checkOB57UpdateRealtime()
+    }
+    
+    /// Real-time OB57 detection via Apple App Store Lookup: if Free Fire updates beyond OB56 (1.135.x -> 1.136+ / OB57),
+    /// immediately eject the logged-in user and block all OB56 licenses.
+    func checkOB57UpdateRealtime(completion: ((Bool, String?) -> Void)? = nil) {
+        guard let url = URL(string: AppConfig.ffLookupURL) else {
+            completion?(self.isOB57Expired, nil)
+            return
+        }
+        var req = createNoCacheRequest(url: url)
+        req.httpMethod = "GET"
+        req.timeoutInterval = 5.0
+        
+        URLSession.shared.dataTask(with: req) { [weak self] data, _, err in
+            guard let self = self, let data = data, err == nil,
+                  let json = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+                  let results = json["results"] as? [[String: Any]],
+                  let first = results.first,
+                  let storeVer = first["version"] as? String else {
+                completion?(self?.isOB57Expired ?? false, nil)
+                return
+            }
+            
+            let notes = (first["releaseNotes"] as? String ?? "").uppercased()
+            let parts = storeVer.split(separator: ".").compactMap { Int($0) }
+            let major = parts.count > 0 ? parts[0] : 1
+            let minor = parts.count > 1 ? parts[1] : 135
+            let isOB57 = notes.contains("OB57") || major > 1 || (major == 1 && minor > 135)
+            
+            if isOB57 {
+                let msg = "Free Fire telah update ke OB57 (v\(storeVer)). Lisensi OB56 otomatis dinonaktifkan!"
+                DispatchQueue.main.async {
+                    self.isOB57Expired = true
+                    self.logout()
+                    self.errorMessage = msg
+                    completion?(true, msg)
+                }
+            } else {
+                completion?(false, nil)
+            }
+        }.resume()
     }
     
     // Compatibility alias
@@ -292,9 +335,9 @@ class AuthService: ObservableObject {
         
         // 2. Query /users/{deviceUserId}.json to enforce 1 Device 1 User lock and fetch expiry
         guard let userURL = URL(string: "\(cleanBaseURL)/users/\(self.deviceUserId).json") else { return }
-        var userReq = URLRequest(url: userURL)
+        var userReq = createNoCacheRequest(url: userURL)
         userReq.httpMethod = "GET"
-        userReq.timeoutInterval = 3.0
+        userReq.timeoutInterval = 4.0
         
         URLSession.shared.dataTask(with: userReq) { [weak self] data, res, err in
             guard let self = self, let data = data, err == nil,
@@ -352,14 +395,25 @@ class AuthService: ObservableObject {
                 }
             }
             
-            // 3. Query /licenses/{currentKey}.json to verify 1 License 1 Device lock in real-time
-            if !self.currentKey.isEmpty, let licenseURL = URL(string: "\(cleanBaseURL)/licenses/\(self.currentKey).json") {
-                var licReq = URLRequest(url: licenseURL)
+            // 3. Query /licenses/{currentKey}.json to verify strict 1 License = 1 Device lock in real-time
+            if !self.currentKey.isEmpty,
+               let encodedLic = self.currentKey.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed),
+               let licenseURL = URL(string: "\(cleanBaseURL)/licenses/\(encodedLic).json") {
+                var licReq = self.createNoCacheRequest(url: licenseURL)
                 licReq.httpMethod = "GET"
-                licReq.timeoutInterval = 3.0
+                licReq.timeoutInterval = 4.0
                 URLSession.shared.dataTask(with: licReq) { [weak self] data, res, err in
                     guard let self = self, let data = data, err == nil,
-                          let licDict = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
+                          let httpRes = res as? HTTPURLResponse, httpRes.statusCode == 200 else { return }
+                    let rawLic = String(data: data, encoding: .utf8)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                    if rawLic == "null" || rawLic.isEmpty {
+                        DispatchQueue.main.async {
+                            self.logout()
+                            self.errorMessage = "Lisensi telah dihapus atau tidak berlaku."
+                        }
+                        return
+                    }
+                    guard let licDict = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] else { return }
                     
                     if let lockedHwid = licDict["locked_hwid"] as? String, !lockedHwid.isEmpty {
                         if lockedHwid != self.hwid {
@@ -369,6 +423,13 @@ class AuthService: ObservableObject {
                             }
                             return
                         }
+                    }
+                    if let active = licDict["active"] as? Bool, !active {
+                        DispatchQueue.main.async {
+                            self.logout()
+                            self.errorMessage = "Lisensi telah dinonaktifkan."
+                        }
+                        return
                     }
                     if let status = licDict["status"] as? String, (status.lowercased() == "expired" || status.lowercased() == "banned") {
                         DispatchQueue.main.async {
@@ -400,39 +461,60 @@ class AuthService: ObservableObject {
             return
         }
         
+        if isOB57Expired {
+            let msg = "Free Fire telah update ke OB57. Lisensi OB56 sudah tidak berlaku!"
+            self.errorMessage = msg
+            completion(false, msg)
+            return
+        }
+        
         isVerifying = true
         errorMessage = nil
         
-        // 1. Attempt Realtime Database verification via Firebase REST API (mendukung huruf kecil/besar seperti "gdx", "sai", "GDX-IOS-01")
-        verifyWithFirebase(key: rawTrimmed) { [weak self] isFirebaseValid, matchedKey, firebaseMsg in
+        // Check real-time OB57 App Store update first before accepting any license
+        checkOB57UpdateRealtime { [weak self] isOB57, ob57Msg in
             guard let self = self else { return }
-            
-            DispatchQueue.main.async {
-                if isFirebaseValid {
-                    self.acceptLogin(key: matchedKey, completion: completion)
-                } else if firebaseMsg.contains("1 License = 1 Device") || firebaseMsg.contains("1 License = 1 Perangkat") || firebaseMsg.contains("sudah digunakan") || firebaseMsg.contains("terkunci") || firebaseMsg.contains("kedaluwarsa") || firebaseMsg.contains(" tidak aktif") {
+            if isOB57 {
+                let msg = ob57Msg ?? "Free Fire telah update ke OB57. Lisensi OB56 sudah tidak berlaku!"
+                DispatchQueue.main.async {
                     self.isVerifying = false
-                    self.errorMessage = firebaseMsg
-                    completion(false, firebaseMsg)
-                } else if self.validKeyHashes.contains(SecurityShield.sha256(upperKey)) || upperKey.hasPrefix("GDX-IOS-") {
-                    self.checkPreApprovedKeyLock(key: upperKey) { isLockedToOther in
-                        DispatchQueue.main.async {
-                            if isLockedToOther {
-                                self.isVerifying = false
-                                let msg = "License sudah digunakan di iPhone lain (1 License = 1 Device)!"
-                                self.errorMessage = msg
-                                completion(false, msg)
-                            } else {
-                                self.lockLicenseToThisDevice(key: upperKey)
-                                self.acceptLogin(key: upperKey, completion: completion)
+                    self.errorMessage = msg
+                    completion(false, msg)
+                }
+                return
+            }
+            
+            // 1. Attempt Realtime Database verification via Firebase REST API (strict 1 License = 1 Device)
+            self.verifyWithFirebase(key: rawTrimmed) { [weak self] isFirebaseValid, matchedKey, firebaseMsg in
+                guard let self = self else { return }
+                
+                DispatchQueue.main.async {
+                    if isFirebaseValid {
+                        self.acceptLogin(key: matchedKey, completion: completion)
+                    } else if firebaseMsg.contains("1 License = 1 Device") || firebaseMsg.contains("1 License = 1 Perangkat") || firebaseMsg.contains("sudah digunakan") || firebaseMsg.contains("terkunci") || firebaseMsg.contains("kedaluwarsa") || firebaseMsg.contains("tidak aktif") {
+                        self.isVerifying = false
+                        self.errorMessage = firebaseMsg
+                        completion(false, firebaseMsg)
+                    } else if self.validKeyHashes.contains(SecurityShield.sha256(upperKey)) || upperKey.hasPrefix("GDX-IOS-") {
+                        self.checkPreApprovedKeyLock(key: upperKey) { isLockedToOther in
+                            DispatchQueue.main.async {
+                                if isLockedToOther {
+                                    self.isVerifying = false
+                                    let msg = "License sudah digunakan di iPhone lain (1 License = 1 Device)!"
+                                    self.errorMessage = msg
+                                    completion(false, msg)
+                                } else {
+                                    self.lockLicenseToThisDevice(key: upperKey)
+                                    self.acceptLogin(key: upperKey, completion: completion)
+                                }
                             }
                         }
+                    } else {
+                        self.isVerifying = false
+                        let errMsg = "License salah!"
+                        self.errorMessage = errMsg
+                        completion(false, errMsg)
                     }
-                } else {
-                    self.isVerifying = false
-                    let errMsg = "License salah!"
-                    self.errorMessage = errMsg
-                    completion(false, errMsg)
                 }
             }
         }
@@ -444,9 +526,9 @@ class AuthService: ObservableObject {
             completion(false)
             return
         }
-        var req = URLRequest(url: url)
+        var req = createNoCacheRequest(url: url)
         req.httpMethod = "GET"
-        req.timeoutInterval = 3.0
+        req.timeoutInterval = 4.0
         URLSession.shared.dataTask(with: req) { [weak self] data, res, err in
             guard let self = self, let data = data, err == nil,
                   let dict = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
