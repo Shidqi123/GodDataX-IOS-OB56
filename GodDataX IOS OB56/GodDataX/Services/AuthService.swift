@@ -139,10 +139,27 @@ class AuthService: ObservableObject {
         
         // Deteksi Instalasi Baru / Update Build:
         // Pertahankan HWID & Device User ID di Keychain agar lisensi yang sudah dikunci ke iPhone ini tidak tertolak setelah update IPA!
-        let currentBuild = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "236"
+        // Reset seluruh toggle fitur ke OFF agar hanya menyala saat diaktifkan manual oleh user.
+        let currentBuild = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "238"
         let activeBuild = UserDefaults.standard.string(forKey: "goddatax_active_build")
         if activeBuild != currentBuild {
             URLCache.shared.removeAllCachedResponses()
+            let featureKeys = [
+                "feat_screen_anti_sleep",
+                "feat_screen_smooth_drag",
+                "feat_touch_sampling_boost",
+                "feat_cpu_qos",
+                "feat_memory_purge",
+                "feat_network_qos",
+                "feat_dns_optimize",
+                "feat_audio_latency",
+                "feat_bg_suspend",
+                "feat_thermal_guard",
+                "gdx_master_touch_enabled"
+            ]
+            for fKey in featureKeys {
+                UserDefaults.standard.set(false, forKey: fKey)
+            }
             UserDefaults.standard.set(currentBuild, forKey: "goddatax_active_build")
         }
         

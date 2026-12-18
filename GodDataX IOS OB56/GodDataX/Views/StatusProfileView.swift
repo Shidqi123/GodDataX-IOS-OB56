@@ -10,147 +10,75 @@ struct NoticeData: Identifiable {
 struct StatusProfileView: View {
     @ObservedObject var authService = AuthService.shared
     @ObservedObject var lang = LanguageManager.shared
-    @Binding var isModalActive: Bool
-    
-    @State private var activeNotice: NoticeData? = nil
-    @State private var showingLanguageSheet = false
-    @State private var showingARM64Sheet = false
     @State private var currentIOSVersion: String = UIDevice.current.systemVersion
     
-    init(isModalActive: Binding<Bool> = .constant(false)) {
-        self._isModalActive = isModalActive
-    }
-    
     var body: some View {
-        ZStack {
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 16) {
-                    // 1. Real-time Device iOS Compatibility Card
-                    GlassCard(borderColor: Color.white.opacity(0.10), cornerRadius: 18) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(lang.text(id: "Informasi Perangkat", en: "Device Information"))
-                                .font(.rajdhani(16, weight: .bold))
-                                .foregroundColor(.white)
-                            
-                            specRow(
-                                key: lang.text(id: "Kompatibilitas iOS", en: "iOS Compatibility"),
-                                value: "iOS \(currentIOSVersion) (\(UIDevice.current.model))",
-                                highlightGreen: true
-                            )
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                    
-                    // 2. Settings & Official Support Channels Card
-                    GlassCard(borderColor: Color.white.opacity(0.10), cornerRadius: 18) {
-                        VStack(spacing: 2) {
-                            ProfileMenuRow(
-                                title: lang.text(id: "Bahasa Antarmuka", en: "Interface Language"),
-                                trailingText: lang.currentLanguage.title
-                            ) {
-                                openLanguageSheet()
-                            }
-                            
-                            Divider().background(Color.white.opacity(0.08))
-                            
-                            ProfileMenuRow(
-                                title: lang.text(id: "Pengaturan Tambahan ARM64", en: "Additional ARM64 Settings"),
-                                trailingText: lang.text(id: "Atur", en: "Configure")
-                            ) {
-                                openARM64Sheet()
-                            }
-                            
-                            Divider().background(Color.white.opacity(0.08))
-                            
-                            ProfileMenuRow(
-                                title: lang.text(id: "Saluran Resmi WhatsApp", en: "Official WhatsApp Channel"),
-                                trailingText: lang.text(id: "Buka", en: "Open")
-                            ) {
-                                openSupportURL("https://www.whatsapp.com/channel/0029VbCiXoHBA1f7z76iVB2I")
-                            }
-                            
-                            Divider().background(Color.white.opacity(0.08))
-                            
-                            ProfileMenuRow(
-                                title: lang.text(id: "Komunitas Server Discord", en: "Discord Community Server"),
-                                trailingText: lang.text(id: "Gabung", en: "Join")
-                            ) {
-                                openSupportURL("https://discord.com/invite/5HDEahaFXJ")
-                            }
-                        }
-                    }
-                    .padding(.horizontal, 20)
-                    
-                    Spacer(minLength: 32)
-                }
-                .padding(.top, 2)
-            }
-            .blur(radius: (showingLanguageSheet || showingARM64Sheet || activeNotice != nil) ? 4 : 0)
-            
-            if showingLanguageSheet || showingARM64Sheet || activeNotice != nil {
-                Color.black.opacity(0.62)
-                    .ignoresSafeArea()
-                    .transition(.opacity)
-                    .onTapGesture {
-                        dismissAllModals()
-                    }
-                    .zIndex(10)
-            }
-            
-            if showingLanguageSheet {
-                VStack(spacing: 0) {
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            dismissAllModals()
-                        }
-                    LanguagePickerSheet(isPresented: $showingLanguageSheet) {
-                        dismissAllModals()
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 16) {
+                // 1. Real-time Device iOS Compatibility Card
+                GlassCard(borderColor: Color.white.opacity(0.10), cornerRadius: 18) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(lang.text(id: "Informasi Perangkat", en: "Device Information"))
+                            .font(.rajdhani(16, weight: .bold))
+                            .foregroundColor(.white)
+                        
+                        specRow(
+                            key: lang.text(id: "Kompatibilitas iOS", en: "iOS Compatibility"),
+                            value: "iOS \(currentIOSVersion) (\(UIDevice.current.model))",
+                            highlightGreen: true
+                        )
                     }
                 }
-                .ignoresSafeArea(.all, edges: .bottom)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .zIndex(20)
-            }
-            
-            if showingARM64Sheet {
-                VStack(spacing: 0) {
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            dismissAllModals()
+                .padding(.horizontal, 20)
+                
+                // 2. Settings & Official Support Channels Card
+                GlassCard(borderColor: Color.white.opacity(0.10), cornerRadius: 18) {
+                    VStack(spacing: 2) {
+                        ProfileMenuRow(
+                            title: lang.text(id: "Bahasa Antarmuka", en: "Interface Language"),
+                            trailingText: lang.currentLanguage.title
+                        ) {
+                            let gen = UIImpactFeedbackGenerator(style: .light)
+                            gen.impactOccurred()
+                            ModalCoordinator.shared.openLanguageSheet()
                         }
-                    ARM64SettingsSheet(onDismiss: {
-                        dismissAllModals()
-                    })
-                }
-                .ignoresSafeArea(.all, edges: .bottom)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .zIndex(25)
-            }
-            
-            if let notice = activeNotice {
-                VStack(spacing: 0) {
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            dismissAllModals()
+                        
+                        Divider().background(Color.white.opacity(0.08))
+                        
+                        ProfileMenuRow(
+                            title: lang.text(id: "Pengaturan Tambahan Sistem", en: "Additional System Settings"),
+                            trailingText: lang.text(id: "Atur", en: "Configure")
+                        ) {
+                            let gen = UIImpactFeedbackGenerator(style: .light)
+                            gen.impactOccurred()
+                            ModalCoordinator.shared.openSystemSettingsSheet()
                         }
-                    BottomNoticeCard(
-                        title: notice.title,
-                        message: notice.message
-                    ) {
-                        dismissAllModals()
+                        
+                        Divider().background(Color.white.opacity(0.08))
+                        
+                        ProfileMenuRow(
+                            title: lang.text(id: "Saluran Resmi WhatsApp", en: "Official WhatsApp Channel"),
+                            trailingText: lang.text(id: "Buka", en: "Open")
+                        ) {
+                            openSupportURL("https://www.whatsapp.com/channel/0029VbCiXoHBA1f7z76iVB2I")
+                        }
+                        
+                        Divider().background(Color.white.opacity(0.08))
+                        
+                        ProfileMenuRow(
+                            title: lang.text(id: "Komunitas Server Discord", en: "Discord Community Server"),
+                            trailingText: lang.text(id: "Gabung", en: "Join")
+                        ) {
+                            openSupportURL("https://discord.com/invite/5HDEahaFXJ")
+                        }
                     }
                 }
-                .ignoresSafeArea(.all, edges: .bottom)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .zIndex(30)
+                .padding(.horizontal, 20)
+                
+                Spacer(minLength: 32)
             }
+            .padding(.top, 2)
         }
-        .animation(.spring(response: 0.38, dampingFraction: 0.8), value: showingLanguageSheet)
-        .animation(.spring(response: 0.38, dampingFraction: 0.8), value: showingARM64Sheet)
-        .animation(.spring(response: 0.38, dampingFraction: 0.8), value: activeNotice != nil)
         .onAppear {
             currentIOSVersion = UIDevice.current.systemVersion
             authService.syncUserWithFirebase()
@@ -174,37 +102,6 @@ struct StatusProfileView: View {
         .padding(.vertical, 3)
     }
     
-    private func openLanguageSheet() {
-        let gen = UIImpactFeedbackGenerator(style: .light)
-        gen.impactOccurred()
-        withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) {
-            activeNotice = nil
-            showingARM64Sheet = false
-            showingLanguageSheet = true
-            isModalActive = true
-        }
-    }
-    
-    private func openARM64Sheet() {
-        let gen = UIImpactFeedbackGenerator(style: .light)
-        gen.impactOccurred()
-        withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) {
-            activeNotice = nil
-            showingLanguageSheet = false
-            showingARM64Sheet = true
-            isModalActive = true
-        }
-    }
-    
-    private func dismissAllModals() {
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-            showingLanguageSheet = false
-            showingARM64Sheet = false
-            activeNotice = nil
-            isModalActive = false
-        }
-    }
-    
     private func openSupportURL(_ urlStr: String) {
         let gen = UIImpactFeedbackGenerator(style: .medium)
         gen.impactOccurred()
@@ -214,10 +111,9 @@ struct StatusProfileView: View {
     }
 }
 
-/// Interactive ARM64 Hardware & Engine Settings Sheet
-struct ARM64SettingsSheet: View {
+/// Interactive System & Engine Settings Sheet (No ARM64 label, no Touch Settings button, no HWID/User footer)
+struct SystemExtraSettingsSheet: View {
     @ObservedObject var engine = GamingEngineService.shared
-    @ObservedObject var authService = AuthService.shared
     @ObservedObject var lang = LanguageManager.shared
     var onDismiss: () -> Void
     
@@ -230,10 +126,10 @@ struct ARM64SettingsSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(lang.text(id: "Pengaturan Tambahan ARM64", en: "Additional ARM64 Settings"))
+                    Text(lang.text(id: "Pengaturan Tambahan Sistem", en: "Additional System Settings"))
                         .font(.rajdhani(20, weight: .bold))
                         .foregroundColor(.white)
-                    Text("Apple ARM64 Hardware & Engine Control")
+                    Text(lang.text(id: "Kontrol Performa & Engine iOS", en: "iOS Performance & Engine Control"))
                         .font(.system(size: 11.5, weight: .medium))
                         .foregroundColor(Color(hex: "D1D5DB"))
                 }
@@ -267,7 +163,7 @@ struct ARM64SettingsSheet: View {
                 Divider().background(Color.white.opacity(0.08))
                 
                 CustomToggleRow(
-                    title: lang.text(id: "Prioritas Thread CPU ARM64", en: "ARM64 CPU Thread Priority"),
+                    title: lang.text(id: "Prioritas Thread CPU Utama", en: "Main CPU Thread Priority"),
                     subtitle: lang.text(id: "Alokasi thread utama ke User-Interactive QoS", en: "Assign main execution queue to User-Interactive QoS"),
                     isOn: $cpuPriorityBoost,
                     onChange: { val in
@@ -302,35 +198,7 @@ struct ARM64SettingsSheet: View {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .fill(Color(hex: "1A1C21"))
             )
-            
-            Button(action: {
-                engine.openSystemTouchSettings()
-            }) {
-                HStack {
-                    Image(systemName: "hand.tap.fill")
-                        .font(.system(size: 14, weight: .bold))
-                    Text(lang.text(id: "Buka Pengaturan Sentuhan iOS", en: "Open iOS Touch Accessibility"))
-                        .font(.rajdhani(15, weight: .bold))
-                }
-                .foregroundColor(.white)
-                .frame(maxWidth: .infinity)
-                .frame(height: 46)
-                .background(Color(hex: "D91B24"))
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            }
-            .buttonStyle(TactileScaleButtonStyle())
-            
-            HStack {
-                Text("HWID: \(authService.hwid)")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(Color(hex: "B8BEC9"))
-                    .lineLimit(1)
-                Spacer()
-                Text(authService.deviceUserId)
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundColor(Color(hex: "B8BEC9"))
-            }
-            .padding(.bottom, 18)
+            .padding(.bottom, 22)
         }
         .padding(.horizontal, 22)
         .padding(.top, 20)
@@ -348,7 +216,6 @@ struct ARM64SettingsSheet: View {
 // Language Picker Sheet using squircle radio boxes (zero circular elements)
 struct LanguagePickerSheet: View {
     @ObservedObject var lang = LanguageManager.shared
-    @Binding var isPresented: Bool
     var onDismiss: () -> Void
     @State private var searchText: String = ""
     

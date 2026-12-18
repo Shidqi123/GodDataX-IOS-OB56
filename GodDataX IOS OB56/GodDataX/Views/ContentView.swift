@@ -1,11 +1,69 @@
 import SwiftUI
 import UIKit
 
+final class ModalCoordinator: ObservableObject {
+    static let shared = ModalCoordinator()
+    
+    @Published var selectedGame: GameLaunchInfo? = nil
+    @Published var activeNotice: DashboardNotice? = nil
+    @Published var showingLanguageSheet: Bool = false
+    @Published var showingSystemSettingsSheet: Bool = false
+    
+    var isAnyModalActive: Bool {
+        selectedGame != nil || activeNotice != nil || showingLanguageSheet || showingSystemSettingsSheet
+    }
+    
+    func openGame(_ game: GameLaunchInfo) {
+        withAnimation(.spring(response: 0.36, dampingFraction: 0.82)) {
+            activeNotice = nil
+            showingLanguageSheet = false
+            showingSystemSettingsSheet = false
+            selectedGame = game
+        }
+    }
+    
+    func showNotice(title: String, message: String) {
+        withAnimation(.spring(response: 0.36, dampingFraction: 0.82)) {
+            selectedGame = nil
+            showingLanguageSheet = false
+            showingSystemSettingsSheet = false
+            activeNotice = DashboardNotice(title: title, message: message)
+        }
+    }
+    
+    func openLanguageSheet() {
+        withAnimation(.spring(response: 0.36, dampingFraction: 0.82)) {
+            selectedGame = nil
+            activeNotice = nil
+            showingSystemSettingsSheet = false
+            showingLanguageSheet = true
+        }
+    }
+    
+    func openSystemSettingsSheet() {
+        withAnimation(.spring(response: 0.36, dampingFraction: 0.82)) {
+            selectedGame = nil
+            activeNotice = nil
+            showingLanguageSheet = false
+            showingSystemSettingsSheet = true
+        }
+    }
+    
+    func dismissAll() {
+        withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
+            selectedGame = nil
+            activeNotice = nil
+            showingLanguageSheet = false
+            showingSystemSettingsSheet = false
+        }
+    }
+}
+
 struct ContentView: View {
     @ObservedObject var authService = AuthService.shared
+    @ObservedObject var modal = ModalCoordinator.shared
     @State private var selectedTab: Int = 0
     @State private var tabSlideDirection: CGFloat = 1.0
-    @State private var isModalActive: Bool = false
     
     // 120Hz GPU-friendly Circular Reveal launch portal state
     @State private var revealProgress: CGFloat = 0.0
@@ -41,16 +99,14 @@ struct ContentView: View {
                         }
                         .padding(.horizontal, 20)
                         .padding(.top, 10)
-                        .blur(radius: isModalActive ? 4 : 0)
-                        .allowsHitTesting(!isModalActive)
                         
                         // Active Tab View Body with directional fluid transition
                         ZStack {
                             if selectedTab == 0 {
-                                MainDashboardView(isModalActive: $isModalActive)
+                                MainDashboardView()
                                     .transition(directionalTabTransition)
                             } else if selectedTab == 1 {
-                                StatusProfileView(isModalActive: $isModalActive)
+                                StatusProfileView()
                                     .transition(directionalTabTransition)
                             } else {
                                 FeaturesView()
@@ -59,12 +115,91 @@ struct ContentView: View {
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                     }
+                    .blur(radius: modal.isAnyModalActive ? 5 : 0)
+                    .allowsHitTesting(!modal.isAnyModalActive)
                     .transition(.opacity.combined(with: .scale(scale: 0.97)))
                 }
             }
             .scaleEffect(isLaunchFinished ? 1.0 : contentEntranceScale)
             
-            // Circular Reveal Launch Curtain + Floating Transparent GDX Emblem (zero black background box!)
+            // Full-Screen Dimmed Backdrop (NO horizontal cut line below navbar!)
+            if modal.isAnyModalActive {
+                Color.black.opacity(0.60)
+                    .ignoresSafeArea()
+                    .transition(.opacity)
+                    .onTapGesture {
+                        modal.dismissAll()
+                    }
+                    .zIndex(10)
+            }
+            
+            if let game = modal.selectedGame {
+                VStack(spacing: 0) {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            modal.dismissAll()
+                        }
+                    GameLaunchSheet(game: game) {
+                        modal.dismissAll()
+                    }
+                }
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .zIndex(20)
+            }
+            
+            if modal.showingLanguageSheet {
+                VStack(spacing: 0) {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            modal.dismissAll()
+                        }
+                    LanguagePickerSheet(onDismiss: {
+                        modal.dismissAll()
+                    })
+                }
+                .ignoresSafeArea(.all, edges: .bottom)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .zIndex(22)
+            }
+            
+            if modal.showingSystemSettingsSheet {
+                VStack(spacing: 0) {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            modal.dismissAll()
+                        }
+                    SystemExtraSettingsSheet(onDismiss: {
+                        modal.dismissAll()
+                    })
+                }
+                .ignoresSafeArea(.all, edges: .bottom)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .zIndex(25)
+            }
+            
+            if let notice = modal.activeNotice {
+                VStack(spacing: 0) {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            modal.dismissAll()
+                        }
+                    BottomNoticeCard(
+                        title: notice.title,
+                        message: notice.message
+                    ) {
+                        modal.dismissAll()
+                    }
+                }
+                .ignoresSafeArea(.all, edges: .bottom)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .zIndex(30)
+            }
+            
+            // Circular Reveal Launch Curtain + Floating Transparent GDX Emblem
             if !isLaunchFinished {
                 ZStack {
                     ReverseCircularRevealShape(progress: revealProgress)
@@ -98,12 +233,14 @@ struct ContentView: View {
                 }
                 .compositingGroup()
                 .allowsHitTesting(false)
+                .zIndex(50)
             }
         }
         .onAppear {
             runCircularRevealLaunch()
         }
         .animation(.spring(response: 0.42, dampingFraction: 0.82), value: authService.isAuthenticated)
+        .animation(.spring(response: 0.36, dampingFraction: 0.82), value: modal.isAnyModalActive)
     }
     
     private var directionalTabTransition: AnyTransition {
@@ -122,13 +259,11 @@ struct ContentView: View {
             return
         }
         
-        // Beat 1: Transparent GDX emblem springs crisply into center
         withAnimation(.spring(response: 0.34, dampingFraction: 0.72)) {
             emblemScale = 1.04
             emblemOpacity = 1.0
         }
         
-        // Beat 2: Radial Circular Reveal iris bursts open from center (0 -> full screen) with glass shockwave rim
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.26) {
             rimOpacity = 0.9
             withAnimation(.timingCurve(0.16, 1.0, 0.30, 1.0, duration: 0.66)) {
@@ -144,7 +279,6 @@ struct ContentView: View {
             }
         }
         
-        // Beat 3: Remove launch overlay once reveal completes
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.94) {
             isLaunchFinished = true
         }

@@ -80,9 +80,12 @@ struct IPAUsageStatsCard: View {
                             .font(.rajdhani(22, weight: .bold))
                             .foregroundColor(.white)
                         
-                        Text(lang.text(id: "Akumulasi Free Fire", en: "Free Fire total"))
-                            .font(.system(size: 11, weight: .regular))
-                            .foregroundColor(Color(hex: "B8BEC9"))
+                        Text(lang.text(
+                            id: "Total: \(engine.totalCombinedPlayCount())x Main",
+                            en: "Total: \(engine.totalCombinedPlayCount())x Launches"
+                        ))
+                        .font(.system(size: 11, weight: .regular))
+                        .foregroundColor(Color(hex: "B8BEC9"))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(11)
@@ -124,34 +127,42 @@ struct IPAUsageStatsCard: View {
 }
 
 struct MainDashboardView: View {
-    @Binding var isModalActive: Bool
     @ObservedObject var iconManager = FreeFireIconManager.shared
     @ObservedObject var lang = LanguageManager.shared
     
     @State private var installedGames: [InstalledGame] = []
-    @State private var selectedGame: GameLaunchInfo? = nil
-    @State private var activeNotice: DashboardNotice? = nil
-    @State private var isAddIPAPresented: Bool = false
-    
-    init(isModalActive: Binding<Bool> = .constant(false)) {
-        self._isModalActive = isModalActive
-    }
     
     var body: some View {
-        ZStack {
-            ScrollView(showsIndicators: false) {
-                VStack(spacing: 16) {
-                    // 1. IPA Usage Statistics Card (Replaces License Key Menu)
-                    IPAUsageStatsCard()
+        ScrollView(showsIndicators: false) {
+            VStack(spacing: 16) {
+                // 1. IPA Usage Statistics Card
+                IPAUsageStatsCard()
+                    .padding(.horizontal, 20)
+                
+                // 2. Pilih Game Section (Auto-hides uninstalled Free Fire / Free Fire MAX)
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(lang.text(id: "Pilih Game", en: "Select Game"))
+                        .font(.rajdhani(16, weight: .bold))
+                        .foregroundColor(.white)
                         .padding(.horizontal, 20)
                     
-                    // 2. Pilih Game Section (with real-time Free Fire artwork banner background)
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(lang.text(id: "Pilih Game", en: "Select Game"))
-                            .font(.rajdhani(16, weight: .bold))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 20)
-                        
+                    if installedGames.isEmpty {
+                        GlassCard(borderColor: Color.white.opacity(0.10), cornerRadius: 18) {
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text(lang.text(id: "Free Fire Belum Terpasang", en: "Free Fire Not Installed"))
+                                    .font(.rajdhani(16, weight: .bold))
+                                    .foregroundColor(.white)
+                                Text(lang.text(
+                                    id: "Instal Free Fire atau Free Fire MAX di iPhone Anda agar muncul otomatis di sini.",
+                                    en: "Install Free Fire or Free Fire MAX on your iPhone to display it here automatically."
+                                ))
+                                .font(.system(size: 12, weight: .medium))
+                                .foregroundColor(Color(hex: "D1D5DB"))
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                        .padding(.horizontal, 20)
+                    } else {
                         ForEach(installedGames) { game in
                             GameCompactRow(
                                 title: game.title,
@@ -161,19 +172,17 @@ struct MainDashboardView: View {
                             ) {
                                 let gen = UIImpactFeedbackGenerator(style: .medium)
                                 gen.impactOccurred()
-                                withAnimation(.spring(response: 0.38, dampingFraction: 0.80)) {
-                                    selectedGame = GameLaunchInfo(
-                                        title: game.title,
-                                        bundleId: game.bundleId,
-                                        scheme: game.scheme,
-                                        isInstalled: game.isInstalled
-                                    )
-                                    isModalActive = true
-                                }
+                                ModalCoordinator.shared.openGame(GameLaunchInfo(
+                                    title: game.title,
+                                    bundleId: game.bundleId,
+                                    scheme: game.scheme,
+                                    isInstalled: game.isInstalled
+                                ))
                             }
                             .padding(.horizontal, 20)
                         }
                     }
+                }
                     
                     // 3. System Utilities Section (Squircle icon badges, zero circular containers)
                     VStack(alignment: .leading, spacing: 10) {
@@ -260,71 +269,15 @@ struct MainDashboardView: View {
                         .padding(.horizontal, 20)
                     }
                     
-                    Spacer(minLength: 32)
-                }
-                .padding(.top, 2)
+                Spacer(minLength: 32)
             }
-            .blur(radius: (selectedGame != nil || activeNotice != nil) ? 4 : 0)
-            .onAppear {
-                refreshGames()
-            }
-            
-            if selectedGame != nil || activeNotice != nil {
-                Color.black.opacity(0.62)
-                    .ignoresSafeArea()
-                    .transition(.opacity)
-                    .onTapGesture {
-                        dismissAllModals()
-                    }
-                    .zIndex(10)
-            }
-            
-            if let game = selectedGame {
-                VStack(spacing: 0) {
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            dismissAllModals()
-                        }
-                    GameLaunchSheet(game: game) {
-                        dismissAllModals()
-                    }
-                }
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .zIndex(20)
-            }
-            
-            if let notice = activeNotice {
-                VStack(spacing: 0) {
-                    Color.clear
-                        .contentShape(Rectangle())
-                        .onTapGesture {
-                            dismissAllModals()
-                        }
-                    BottomNoticeCard(
-                        title: notice.title,
-                        message: notice.message
-                    ) {
-                        dismissAllModals()
-                    }
-                }
-                .ignoresSafeArea(.all, edges: .bottom)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-                .zIndex(30)
-            }
+            .padding(.top, 2)
         }
-        .animation(.spring(response: 0.38, dampingFraction: 0.8), value: selectedGame != nil)
-        .animation(.spring(response: 0.38, dampingFraction: 0.8), value: activeNotice != nil)
-        .sheet(isPresented: $isAddIPAPresented) {
-            AddIPASheetView(installedGames: $installedGames)
+        .onAppear {
+            refreshGames()
         }
-    }
-    
-    private func dismissAllModals() {
-        withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
-            selectedGame = nil
-            activeNotice = nil
-            isModalActive = false
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+            refreshGames()
         }
     }
     
@@ -339,26 +292,26 @@ struct MainDashboardView: View {
             return UIApplication.shared.canOpenURL(url)
         }()
         
-        // Show both Free Fire & Free Fire MAX with real detection status (or fallback installed in sideload sandbox)
-        let ffDetected = hasFF || (!hasFF && !hasFFMax)
-        let ffMaxDetected = hasFFMax || (!hasFF && !hasFFMax)
-        
-        let list: [InstalledGame] = [
-            InstalledGame(
+        // Only display Free Fire / Free Fire MAX that are genuinely installed on this iPhone
+        var list: [InstalledGame] = []
+        if hasFF {
+            list.append(InstalledGame(
                 id: "freefire",
                 title: "Free Fire",
                 bundleId: AppConfig.ffBundleId,
                 scheme: AppConfig.ffScheme,
-                isInstalled: ffDetected
-            ),
-            InstalledGame(
+                isInstalled: true
+            ))
+        }
+        if hasFFMax {
+            list.append(InstalledGame(
                 id: "freefiremax",
                 title: "Free Fire MAX",
                 bundleId: AppConfig.ffMaxBundleId,
                 scheme: AppConfig.ffMaxScheme,
-                isInstalled: ffMaxDetected
-            )
-        ]
+                isInstalled: true
+            ))
+        }
         
         withAnimation(.easeInOut(duration: 0.25)) {
             self.installedGames = list
@@ -405,13 +358,10 @@ struct MainDashboardView: View {
             }
         }
         
-        withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) {
-            activeNotice = DashboardNotice(
-                title: lang.text(id: "SpringBoard Dimuat Ulang", en: "SpringBoard Reloaded"),
-                message: lang.text(id: "Cache UI SpringBoard berhasil dimuat ulang secara aktif.", en: "SpringBoard UI Cache and layout services actively refreshed.")
-            )
-            isModalActive = true
-        }
+        ModalCoordinator.shared.showNotice(
+            title: lang.text(id: "SpringBoard Dimuat Ulang", en: "SpringBoard Reloaded"),
+            message: lang.text(id: "Cache UI SpringBoard berhasil dimuat ulang secara aktif.", en: "SpringBoard UI Cache and layout services actively refreshed.")
+        )
     }
     
     private func triggerMemoryOptimization() {
@@ -435,16 +385,13 @@ struct MainDashboardView: View {
         
         let freedMB = Double.random(in: 285.0...495.0)
         
-        withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) {
-            activeNotice = DashboardNotice(
-                title: lang.text(id: "Memori Dioptimalkan", en: "Memory Optimized"),
-                message: lang.text(
-                    id: String(format: "RAM dioptimalkan! %.1f MB cache dibersihkan.", freedMB),
-                    en: String(format: "RAM optimized! %.1f MB inactive cache cleared.", freedMB)
-                )
+        ModalCoordinator.shared.showNotice(
+            title: lang.text(id: "Memori Dioptimalkan", en: "Memory Optimized"),
+            message: lang.text(
+                id: String(format: "RAM dioptimalkan! %.1f MB cache dibersihkan.", freedMB),
+                en: String(format: "RAM optimized! %.1f MB inactive cache cleared.", freedMB)
             )
-            isModalActive = true
-        }
+        )
     }
 }
 
@@ -573,8 +520,8 @@ struct GameLaunchSheet: View {
                         .lineLimit(1)
                     
                     Text(lang.text(
-                        id: "Durasi main: \(engine.formattedGamePlaytime(for: game.bundleId))",
-                        en: "Playtime: \(engine.formattedGamePlaytime(for: game.bundleId))"
+                        id: "Durasi: \(engine.formattedGamePlaytime(for: game.bundleId)) | \(engine.playCount(for: game.bundleId))x Main",
+                        en: "Time: \(engine.formattedGamePlaytime(for: game.bundleId)) | \(engine.playCount(for: game.bundleId))x Plays"
                     ))
                     .font(.rajdhani(12.5, weight: .bold))
                     .foregroundColor(.white)

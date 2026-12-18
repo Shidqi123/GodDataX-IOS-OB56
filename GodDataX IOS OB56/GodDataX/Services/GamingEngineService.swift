@@ -559,38 +559,6 @@ class GamingEngineService: ObservableObject {
         
         let haptic = UIImpactFeedbackGenerator(style: .medium)
         haptic.impactOccurred()
-        
-        if mode == "Competitive" {
-            // Profil Competitive: Performa Maksimal, Zero Latency, 120Hz ProMotion
-            UserDefaults.standard.set(true, forKey: "feat_screen_anti_sleep")
-            UserDefaults.standard.set(true, forKey: "feat_cpu_qos")
-            UserDefaults.standard.set(true, forKey: "feat_touch_sampling_boost")
-            UserDefaults.standard.set(true, forKey: "feat_screen_smooth_drag")
-            UserDefaults.standard.set(true, forKey: "feat_audio_latency")
-            UserDefaults.standard.set(true, forKey: "feat_network_qos")
-            UserDefaults.standard.set(true, forKey: "feat_memory_purge")
-            
-            setDisplayAntiSleep(enabled: true)
-            setHighPerformanceQoS(enabled: true)
-            setTouchSamplingBoost(enabled: true)
-            setScreenSmoothDrag(enabled: true)
-            setLowLatencyAudio(enabled: true)
-            setNetworkQoS(enabled: true)
-            setMemoryPurge(enabled: true)
-            isMasterTouchEnabled = true
-        } else {
-            // Profil Balance: Efisiensi Baterai, 60Hz Stabil, Pengendalian Suhu Normal
-            UserDefaults.standard.set(false, forKey: "feat_screen_anti_sleep")
-            UserDefaults.standard.set(false, forKey: "feat_audio_latency")
-            UserDefaults.standard.set(false, forKey: "feat_screen_smooth_drag")
-            UserDefaults.standard.set(false, forKey: "feat_touch_sampling_boost")
-            
-            setDisplayAntiSleep(enabled: false)
-            setLowLatencyAudio(enabled: false)
-            setScreenSmoothDrag(enabled: false)
-            setTouchSamplingBoost(enabled: false)
-            isThermalGuardActive = true
-        }
         recalculateActiveCount()
     }
     
@@ -630,9 +598,25 @@ class GamingEngineService: ObservableObject {
         self.activeSessionStart = now
         self.activeSessionBundle = bundleId
         
-        // Simpan timestamp awal sesi agar tetap terjaga meski app masuk background
+        // Simpan timestamp awal sesi & tambah hitungan berapa kali user bermain secara realtime
         UserDefaults.standard.set(now.timeIntervalSince1970, forKey: "gdx_active_session_start")
         UserDefaults.standard.set(bundleId, forKey: "gdx_active_session_bundle")
+        
+        let countKey = "gdx_play_count_\(bundleId)"
+        let nextCount = UserDefaults.standard.integer(forKey: countKey) + 1
+        UserDefaults.standard.set(nextCount, forKey: countKey)
+        realtimePlaytimeTick += 1
+    }
+    
+    func playCount(for bundleId: String) -> Int {
+        _ = realtimePlaytimeTick
+        return UserDefaults.standard.integer(forKey: "gdx_play_count_\(bundleId)")
+    }
+    
+    func totalCombinedPlayCount() -> Int {
+        _ = realtimePlaytimeTick
+        return UserDefaults.standard.integer(forKey: "gdx_play_count_\(AppConfig.ffBundleId)")
+            + UserDefaults.standard.integer(forKey: "gdx_play_count_\(AppConfig.ffMaxBundleId)")
     }
     
     private func saveActiveSessionCheckpoint() {
