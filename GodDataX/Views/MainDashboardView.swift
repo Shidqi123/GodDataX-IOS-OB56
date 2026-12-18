@@ -1,6 +1,5 @@
 import SwiftUI
 import Darwin
-import UniformTypeIdentifiers
 
 struct GameLaunchInfo: Identifiable {
     let id = UUID()
@@ -24,7 +23,8 @@ struct DashboardNotice: Identifiable {
     let message: String
 }
 
-struct IPAUsageStatsCard: View {
+/// RedCorner-inspired Hero Lobby Card (GodDataX Slate Grey & Red theme, NO Game Space & NO Energy)
+struct LobbyHeroCard: View {
     @ObservedObject var authService = AuthService.shared
     @ObservedObject var engine = GamingEngineService.shared
     @ObservedObject var lang = LanguageManager.shared
@@ -32,66 +32,77 @@ struct IPAUsageStatsCard: View {
     private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     
     var body: some View {
-        GlassCard(borderColor: Color.white.opacity(0.10), cornerRadius: 18) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) {
-                    Image(systemName: "chart.bar.xaxis")
-                        .font(.system(size: 14, weight: .bold))
-                        .foregroundColor(Color(hex: "FF2934"))
+        ZStack(alignment: .trailing) {
+            // Subtle RedCorner-style watermark emblem on the right side
+            Image("logo")
+                .resizable()
+                .interpolation(.high)
+                .scaledToFit()
+                .frame(width: 146, height: 146)
+                .opacity(0.16)
+                .offset(x: 16, y: -6)
+                .allowsHitTesting(false)
+            
+            VStack(alignment: .leading, spacing: 14) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("GODDATAX")
+                        .font(.axgc(11, weight: .semibold))
+                        .foregroundColor(Color(hex: "FCA5A5"))
+                        .kerning(1.1)
                     
-                    Text(lang.text(id: "Statistik Penggunaan IPA", en: "IPA Usage Statistics"))
-                        .font(.rajdhani(16, weight: .bold))
+                    Text("IOS PANEL")
+                        .font(.axgc(27, weight: .bold))
                         .foregroundColor(.white)
                     
-                    Spacer()
+                    Text("\(AppConfig.targetOBVersion) | iOS \(UIDevice.current.systemVersion)")
+                        .font(.condensed(12))
+                        .foregroundColor(Color(hex: "B8BEC9"))
                 }
                 
+                // Clean 2-column live IPA statistics strip (no Energy, no Game Space)
                 HStack(spacing: 10) {
-                    VStack(alignment: .leading, spacing: 3) {
+                    VStack(alignment: .leading, spacing: 2) {
                         Text(lang.text(id: "Sesi IPA Aktif", en: "Active IPA Session"))
-                            .font(.system(size: 11.5, weight: .medium))
+                            .font(.axgc(11, weight: .medium))
                             .foregroundColor(Color(hex: "D1D5DB"))
                         
                         Text(formatSessionTimer(elapsedSeconds))
-                            .font(.rajdhani(22, weight: .bold))
+                            .font(.axgc(20, weight: .bold))
                             .foregroundColor(.white)
-                        
-                        Text(lang.text(id: "Timer sesi berjalan", en: "Live session timer"))
-                            .font(.system(size: 11, weight: .regular))
-                            .foregroundColor(Color(hex: "B8BEC9"))
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(11)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
                     .background(
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(Color(hex: "1A1C21"))
+                            .fill(Color(hex: "1A1C21").opacity(0.92))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                                     .stroke(Color.white.opacity(0.08), lineWidth: 1)
                             )
                     )
                     
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(lang.text(id: "Total Main Game", en: "Total Game Playtime"))
-                            .font(.system(size: 11.5, weight: .medium))
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(lang.text(id: "Total Main", en: "Total Playtime"))
+                            .font(.axgc(11, weight: .medium))
                             .foregroundColor(Color(hex: "D1D5DB"))
                         
-                        Text(totalCombinedPlaytime())
-                            .font(.rajdhani(22, weight: .bold))
-                            .foregroundColor(.white)
-                        
-                        Text(lang.text(
-                            id: "Total: \(engine.totalCombinedPlayCount())x Main",
-                            en: "Total: \(engine.totalCombinedPlayCount())x Launches"
-                        ))
-                        .font(.system(size: 11, weight: .regular))
-                        .foregroundColor(Color(hex: "B8BEC9"))
+                        HStack(alignment: .lastTextBaseline, spacing: 6) {
+                            Text(totalCombinedPlaytime())
+                                .font(.axgc(20, weight: .bold))
+                                .foregroundColor(.white)
+                            
+                            Text("\(engine.totalCombinedPlayCount())x")
+                                .font(.axgc(12, weight: .bold))
+                                .foregroundColor(Color(hex: "FCA5A5"))
+                        }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(11)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 9)
                     .background(
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(Color(hex: "1A1C21"))
+                            .fill(Color(hex: "1A1C21").opacity(0.92))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                                     .stroke(Color.white.opacity(0.08), lineWidth: 1)
@@ -99,7 +110,23 @@ struct IPAUsageStatsCard: View {
                     )
                 }
             }
+            .padding(16)
         }
+        .background(
+            ZStack(alignment: .topLeading) {
+                Color(hex: "24272D")
+                LinearGradient(
+                    colors: [Color(hex: "D91B24").opacity(0.24), Color.clear],
+                    startPoint: .topLeading,
+                    endPoint: .bottomTrailing
+                )
+            }
+        )
+        .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+                .stroke(Color.white.opacity(0.12), lineWidth: 1)
+        )
         .onAppear {
             elapsedSeconds = max(0, Int(Date().timeIntervalSince(authService.sessionStartTime)))
         }
@@ -127,6 +154,7 @@ struct IPAUsageStatsCard: View {
 }
 
 struct MainDashboardView: View {
+    @ObservedObject var authService = AuthService.shared
     @ObservedObject var iconManager = FreeFireIconManager.shared
     @ObservedObject var lang = LanguageManager.shared
     
@@ -135,22 +163,77 @@ struct MainDashboardView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 16) {
-                // 1. IPA Usage Statistics Card
-                IPAUsageStatsCard()
+                // 1. RedCorner-style Top Bar ("Lobi" + "By GodDataX" on left, [ID] [user-xxxxxxx] on right)
+                HStack(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(lang.text(id: "Lobi", en: "Lobby"))
+                            .font(.axgc(28, weight: .bold))
+                            .foregroundColor(.white)
+                        Text("By GodDataX")
+                            .font(.axgc(12, weight: .medium))
+                            .foregroundColor(Color(hex: "B8BEC9"))
+                    }
+                    
+                    Spacer()
+                    
+                    HStack(spacing: 7) {
+                        Text("ID")
+                            .font(.axgc(10.5, weight: .bold))
+                            .foregroundColor(Color(hex: "FCA5A5"))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
+                            .background(
+                                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                    .fill(Color(hex: "D91B24").opacity(0.24))
+                            )
+                        
+                        Text(authService.deviceUserId)
+                            .font(.axgc(12.5, weight: .bold))
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(Color(hex: "24272D"))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .stroke(Color.white.opacity(0.10), lineWidth: 1)
+                            )
+                    )
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 10)
+                
+                // 2. Hero Lobby Card
+                LobbyHeroCard()
                     .padding(.horizontal, 20)
                 
-                // 2. Pilih Game Section (Auto-hides uninstalled Free Fire / Free Fire MAX)
+                // 3. Perpustakaan Game Section (RedCorner style header with vertical red bar + auto-hide uninstalled)
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(lang.text(id: "Pilih Game", en: "Select Game"))
-                        .font(.rajdhani(16, weight: .bold))
-                        .foregroundColor(.white)
-                        .padding(.horizontal, 20)
+                    HStack(spacing: 8) {
+                        RoundedRectangle(cornerRadius: 2, style: .continuous)
+                            .fill(Color(hex: "D91B24"))
+                            .frame(width: 3.5, height: 16)
+                        
+                        Text(lang.text(id: "Perpustakaan Game", en: "Game Library"))
+                            .font(.axgc(16, weight: .bold))
+                            .foregroundColor(.white)
+                        
+                        Text("\(installedGames.count)")
+                            .font(.condensed(13))
+                            .foregroundColor(Color(hex: "B8BEC9"))
+                        
+                        Spacer()
+                    }
+                    .padding(.horizontal, 20)
                     
                     if installedGames.isEmpty {
                         GlassCard(borderColor: Color.white.opacity(0.10), cornerRadius: 18) {
                             VStack(alignment: .leading, spacing: 4) {
                                 Text(lang.text(id: "Free Fire Belum Terpasang", en: "Free Fire Not Installed"))
-                                    .font(.rajdhani(16, weight: .bold))
+                                    .font(.axgc(16, weight: .bold))
                                     .foregroundColor(.white)
                                 Text(lang.text(
                                     id: "Instal Free Fire atau Free Fire MAX di iPhone Anda agar muncul otomatis di sini.",
@@ -183,95 +266,100 @@ struct MainDashboardView: View {
                         }
                     }
                 }
-                    
-                    // 3. System Utilities Section (Squircle icon badges, zero circular containers)
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(lang.text(id: "Utilitas Sistem iOS", en: "iOS System Utilities"))
-                            .font(.rajdhani(16, weight: .bold))
-                            .foregroundColor(.white)
-                            .padding(.horizontal, 20)
+                
+                // 4. Utilitas Sistem Section
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 8) {
+                        RoundedRectangle(cornerRadius: 2, style: .continuous)
+                            .fill(Color(hex: "D91B24"))
+                            .frame(width: 3.5, height: 16)
                         
-                        HStack(spacing: 10) {
-                            Button(action: triggerSpringBoardReload) {
-                                HStack(spacing: 10) {
-                                    ZStack {
-                                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                            .fill(Color(hex: "D91B24").opacity(0.16))
-                                            .frame(width: 36, height: 36)
-                                        Image(systemName: "arrow.clockwise")
-                                            .font(.system(size: 15, weight: .bold))
-                                            .foregroundColor(Color(hex: "FF2934"))
-                                    }
-                                    
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(lang.text(id: "Muat Ulang UI", en: "Reload UI"))
-                                            .font(.rajdhani(14.5, weight: .bold))
-                                            .foregroundColor(.white)
-                                            .lineLimit(1)
-                                            .minimumScaleFactor(0.85)
-                                        Text(lang.text(id: "Segarkan SpringBoard", en: "Refresh SpringBoard"))
-                                            .font(.system(size: 11, weight: .medium))
-                                            .foregroundColor(Color(hex: "B8BEC9"))
-                                            .lineLimit(1)
-                                            .minimumScaleFactor(0.85)
-                                    }
-                                    Spacer(minLength: 0)
-                                }
-                                .padding(12)
-                                .frame(minHeight: 62)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .fill(Color(hex: "24272D"))
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                                .stroke(Color.white.opacity(0.10), lineWidth: 1)
-                                        )
-                                )
-                            }
-                            .buttonStyle(TactileScaleButtonStyle())
-                            
-                            Button(action: triggerMemoryOptimization) {
-                                HStack(spacing: 10) {
-                                    ZStack {
-                                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                            .fill(Color(hex: "D91B24").opacity(0.16))
-                                            .frame(width: 36, height: 36)
-                                        Image(systemName: "memorychip")
-                                            .font(.system(size: 15, weight: .bold))
-                                            .foregroundColor(Color(hex: "FF2934"))
-                                    }
-                                    
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(lang.text(id: "Bersihkan RAM", en: "Flush RAM"))
-                                            .font(.rajdhani(14.5, weight: .bold))
-                                            .foregroundColor(.white)
-                                            .lineLimit(1)
-                                        Text(lang.text(id: "Kosongkan buffer", en: "Purge buffer"))
-                                            .font(.system(size: 11, weight: .medium))
-                                            .foregroundColor(Color(hex: "B8BEC9"))
-                                            .lineLimit(1)
-                                    }
-                                    Spacer(minLength: 0)
-                                }
-                                .padding(12)
-                                .frame(minHeight: 62)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .fill(Color(hex: "24272D"))
-                                        .overlay(
-                                            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                                .stroke(Color.white.opacity(0.10), lineWidth: 1)
-                                        )
-                                )
-                            }
-                            .buttonStyle(TactileScaleButtonStyle())
-                        }
-                        .padding(.horizontal, 20)
+                        Text(lang.text(id: "Utilitas Sistem", en: "System Utilities"))
+                            .font(.axgc(16, weight: .bold))
+                            .foregroundColor(.white)
                     }
+                    .padding(.horizontal, 20)
                     
-                Spacer(minLength: 32)
+                    HStack(spacing: 10) {
+                        Button(action: triggerSpringBoardReload) {
+                            HStack(spacing: 10) {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                        .fill(Color(hex: "D91B24").opacity(0.16))
+                                        .frame(width: 36, height: 36)
+                                    Image(systemName: "arrow.clockwise")
+                                        .font(.system(size: 15, weight: .bold))
+                                        .foregroundColor(Color(hex: "FF2934"))
+                                }
+                                
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(lang.text(id: "Muat Ulang UI", en: "Reload UI"))
+                                        .font(.axgc(14, weight: .bold))
+                                        .foregroundColor(.white)
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.85)
+                                    Text(lang.text(id: "Segarkan SpringBoard", en: "Refresh SpringBoard"))
+                                        .font(.system(size: 11, weight: .medium))
+                                        .foregroundColor(Color(hex: "B8BEC9"))
+                                        .lineLimit(1)
+                                        .minimumScaleFactor(0.85)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .padding(12)
+                            .frame(minHeight: 62)
+                            .background(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(Color(hex: "24272D"))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                            .stroke(Color.white.opacity(0.10), lineWidth: 1)
+                                    )
+                            )
+                        }
+                        .buttonStyle(TactileScaleButtonStyle())
+                        
+                        Button(action: triggerMemoryOptimization) {
+                            HStack(spacing: 10) {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                        .fill(Color(hex: "D91B24").opacity(0.16))
+                                        .frame(width: 36, height: 36)
+                                    Image(systemName: "memorychip")
+                                        .font(.system(size: 15, weight: .bold))
+                                        .foregroundColor(Color(hex: "FF2934"))
+                                }
+                                
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(lang.text(id: "Bersihkan RAM", en: "Flush RAM"))
+                                        .font(.axgc(14, weight: .bold))
+                                        .foregroundColor(.white)
+                                        .lineLimit(1)
+                                    Text(lang.text(id: "Kosongkan buffer", en: "Purge buffer"))
+                                        .font(.system(size: 11, weight: .medium))
+                                        .foregroundColor(Color(hex: "B8BEC9"))
+                                        .lineLimit(1)
+                                }
+                                Spacer(minLength: 0)
+                            }
+                            .padding(12)
+                            .frame(minHeight: 62)
+                            .background(
+                                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                    .fill(Color(hex: "24272D"))
+                                    .overlay(
+                                        RoundedRectangle(cornerRadius: 14, style: .continuous)
+                                            .stroke(Color.white.opacity(0.10), lineWidth: 1)
+                                    )
+                            )
+                        }
+                        .buttonStyle(TactileScaleButtonStyle())
+                    }
+                    .padding(.horizontal, 20)
+                }
+                
+                Spacer(minLength: 96)
             }
-            .padding(.top, 2)
         }
         .onAppear {
             refreshGames()
@@ -292,7 +380,6 @@ struct MainDashboardView: View {
             return UIApplication.shared.canOpenURL(url)
         }()
         
-        // Only display Free Fire / Free Fire MAX that are genuinely installed on this iPhone
         var list: [InstalledGame] = []
         if hasFF {
             list.append(InstalledGame(
@@ -395,7 +482,7 @@ struct MainDashboardView: View {
     }
 }
 
-// Game Row with Free Fire Artwork Banner Background, Squircle App Icon, and ZERO small circle dots
+/// RedCorner-inspired Game Row with Free Fire Artwork fade, clock playtime + launch count, and squircle chevron
 struct GameCompactRow: View {
     let title: String
     let bundleId: String
@@ -404,83 +491,94 @@ struct GameCompactRow: View {
     let onSelect: () -> Void
     
     @ObservedObject var iconManager = FreeFireIconManager.shared
+    @ObservedObject var engine = GamingEngineService.shared
     @ObservedObject var lang = LanguageManager.shared
     
     var body: some View {
         Button(action: onSelect) {
-            ZStack(alignment: .leading) {
-                Color(hex: "24272D")
+            HStack(spacing: 14) {
+                Image(uiImage: iconManager.getImage(for: bundleId))
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 48, height: 48)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(Color.white.opacity(0.18), lineWidth: 1)
+                    )
+                    .shadow(color: Color.black.opacity(0.35), radius: 4, y: 2)
                 
-                // Rich Free Fire Artwork Banner Background (non-plain, atmospheric fade)
-                GeometryReader { geo in
-                    ZStack(alignment: .trailing) {
-                        Image(uiImage: iconManager.getImage(for: bundleId))
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: geo.size.width, height: geo.size.height)
-                            .clipped()
-                            .opacity(0.32)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title)
+                        .font(.axgc(17, weight: .bold))
+                        .foregroundColor(.white)
+                    
+                    HStack(spacing: 6) {
+                        Image(systemName: "clock")
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundColor(Color(hex: "B8BEC9"))
                         
-                        LinearGradient(
-                            stops: [
-                                .init(color: Color(hex: "24272D").opacity(0.92), location: 0.0),
-                                .init(color: Color(hex: "24272D").opacity(0.72), location: 0.52),
-                                .init(color: Color(hex: "24272D").opacity(0.30), location: 1.0)
-                            ],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
+                        Text("\(engine.formattedGamePlaytime(for: bundleId))  |  \(engine.playCount(for: bundleId))x Main")
+                            .font(.condensed(12.5))
+                            .foregroundColor(Color(hex: "D1D5DB"))
                     }
                 }
                 
-                HStack(spacing: 14) {
-                    // Squircle App Artwork (NO circular shape, NO small round dot!)
-                    Image(uiImage: iconManager.getImage(for: bundleId))
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 48, height: 48)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                Spacer()
+                
+                ZStack {
+                    RoundedRectangle(cornerRadius: 9, style: .continuous)
+                        .fill(Color(hex: "1A1C21").opacity(0.85))
+                        .frame(width: 32, height: 32)
                         .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .stroke(Color.white.opacity(0.16), lineWidth: 1)
+                            RoundedRectangle(cornerRadius: 9, style: .continuous)
+                                .stroke(Color.white.opacity(0.10), lineWidth: 1)
                         )
-                        .shadow(color: Color.black.opacity(0.35), radius: 4, y: 2)
-                    
-                    // Game Title & Status (NO middle dot "•")
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(title)
-                            .font(.rajdhani(18, weight: .bold))
-                            .foregroundColor(.white)
-                        
-                        Text(isInstalled
-                             ? lang.text(id: "Terpasang (\(bundleId))", en: "Installed (\(bundleId))")
-                             : lang.text(id: "Belum terdeteksi (\(bundleId))", en: "Not detected (\(bundleId))"))
-                            .font(.system(size: 11.5, weight: .medium))
-                            .foregroundColor(isInstalled ? Color(hex: "4ADE80") : Color(hex: "FCA5A5"))
-                            .lineLimit(1)
-                    }
-                    
-                    Spacer()
-                    
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 14, weight: .bold))
+                        .font(.system(size: 13, weight: .bold))
                         .foregroundColor(Color(hex: "D1D5DB"))
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 13)
             }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 13)
             .frame(minHeight: 74)
+            .background(
+                ZStack {
+                    Color(hex: "24272D")
+                    
+                    GeometryReader { geo in
+                        ZStack(alignment: .trailing) {
+                            Image(uiImage: iconManager.getImage(for: bundleId))
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: geo.size.width, height: geo.size.height)
+                                .clipped()
+                                .opacity(0.28)
+                            
+                            LinearGradient(
+                                stops: [
+                                    .init(color: Color(hex: "24272D").opacity(0.95), location: 0.0),
+                                    .init(color: Color(hex: "24272D").opacity(0.75), location: 0.55),
+                                    .init(color: Color(hex: "24272D").opacity(0.32), location: 1.0)
+                                ],
+                                startPoint: .leading,
+                                endPoint: .trailing
+                            )
+                        }
+                    }
+                }
+            )
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(Color.white.opacity(0.14), lineWidth: 1)
+                    .stroke(Color.white.opacity(0.12), lineWidth: 1)
             )
         }
         .buttonStyle(TactileScaleButtonStyle())
     }
 }
 
-// Game Launch Sheet with Free Fire Artwork Header Banner (Non-plain!), Squircle Icon, and Red Theme
+/// RedCorner-inspired Launch Bottom Sheet (NO Energy badges, NO Game Space, GodDataX Slate Grey & Red theme)
 struct GameLaunchSheet: View {
     let game: GameLaunchInfo
     let onClose: () -> Void
@@ -493,231 +591,245 @@ struct GameLaunchSheet: View {
     @State private var isLaunching = false
     
     var body: some View {
-        VStack(spacing: 16) {
-            // Top Game Header Banner with compact height (NOT tall!) and Free Fire Artwork Background
-            HStack(spacing: 13) {
-                // Squircle Game Artwork (NO round circle)
-                Image(uiImage: iconManager.getImage(for: game.bundleId))
-                    .resizable()
-                    .scaledToFill()
-                    .frame(width: 50, height: 50)
-                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .stroke(Color.white.opacity(0.24), lineWidth: 1.2)
-                    )
-                    .shadow(color: Color.black.opacity(0.45), radius: 5, y: 2)
-                
-                // Game Name + Bundle ID + Playtime
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(game.title)
-                        .font(.rajdhani(18, weight: .bold))
-                        .foregroundColor(.white)
-                    
-                    Text(game.bundleId)
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(Color(hex: "D1D5DB"))
-                        .lineLimit(1)
-                    
-                    Text(lang.text(
-                        id: "Durasi: \(engine.formattedGamePlaytime(for: game.bundleId)) | \(engine.playCount(for: game.bundleId))x Main",
-                        en: "Time: \(engine.formattedGamePlaytime(for: game.bundleId)) | \(engine.playCount(for: game.bundleId))x Plays"
-                    ))
-                    .font(.rajdhani(12.5, weight: .bold))
-                    .foregroundColor(.white)
-                }
-                
-                Spacer()
-                
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(lang.text(id: "Profil Aktif", en: "Active Mode"))
-                        .font(.system(size: 11, weight: .medium))
-                        .foregroundColor(Color(hex: "D1D5DB"))
-                    Text(selectedMode)
-                        .font(.rajdhani(15, weight: .bold))
-                        .foregroundColor(Color(hex: "FCA5A5"))
-                }
-            }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-            .frame(height: 84)
-            .background(
+        VStack(spacing: 0) {
+            // Top Artwork Header Banner (RedCorner-style edge-to-edge top image fade + handle pill)
+            ZStack(alignment: .top) {
                 ZStack {
                     Color(hex: "1A1C21")
                     
                     Image(uiImage: iconManager.getImage(for: game.bundleId))
                         .resizable()
                         .scaledToFill()
-                        .opacity(0.44)
+                        .opacity(0.45)
                     
                     LinearGradient(
                         stops: [
-                            .init(color: Color(hex: "1A1C21").opacity(0.86), location: 0.0),
-                            .init(color: Color(hex: "1A1C21").opacity(0.58), location: 0.55),
-                            .init(color: Color(hex: "1A1C21").opacity(0.78), location: 1.0)
+                            .init(color: Color(hex: "1A1C21").opacity(0.35), location: 0.0),
+                            .init(color: Color(hex: "24272D").opacity(0.82), location: 0.65),
+                            .init(color: Color(hex: "24272D"), location: 1.0)
                         ],
-                        startPoint: .leading,
-                        endPoint: .trailing
+                        startPoint: .top,
+                        endPoint: .bottom
                     )
                 }
+                .frame(height: 118)
                 .clipped()
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-            .overlay(
-                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                    .stroke(Color.white.opacity(0.18), lineWidth: 1)
-            )
-            .onAppear {
-                selectedMode = engine.activeGameMode
-            }
-            
-            // Mode Selection Grid (Competitive vs Balance: rectangular/squircle icons, no circle glyph)
-            HStack(spacing: 12) {
-                Button(action: {
-                    selectedMode = "Competitive"
-                    engine.applyGameModeProfile("Competitive")
-                }) {
-                    VStack(spacing: 7) {
-                        Image(systemName: "trophy.fill")
-                            .font(.system(size: 26, weight: .bold))
-                            .foregroundColor(selectedMode == "Competitive" ? Color(hex: "FF2934") : Color(hex: "D1D5DB"))
-                        
-                        Text("Competitive")
-                            .font(.rajdhani(16, weight: .bold))
-                            .foregroundColor(.white)
-                        
-                        Text(lang.text(id: "Boost respons instan", en: "Instant response boost"))
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundColor(Color(hex: "D1D5DB"))
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 104)
-                    .background(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(selectedMode == "Competitive" ? Color(hex: "D91B24").opacity(0.20) : Color(hex: "1A1C21"))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .stroke(
-                                selectedMode == "Competitive" ? Color(hex: "D91B24") : Color.white.opacity(0.10),
-                                lineWidth: selectedMode == "Competitive" ? 1.5 : 1
-                            )
-                    )
-                }
-                .buttonStyle(PlainButtonStyle())
                 
-                Button(action: {
-                    selectedMode = "Balance"
-                    engine.applyGameModeProfile("Balance")
-                }) {
-                    VStack(spacing: 7) {
-                        Image(systemName: "slider.horizontal.below.rectangle")
-                            .font(.system(size: 25, weight: .bold))
-                            .foregroundColor(selectedMode == "Balance" ? Color(hex: "FF2934") : Color(hex: "D1D5DB"))
-                        
-                        Text("Balance")
-                            .font(.rajdhani(16, weight: .bold))
-                            .foregroundColor(.white)
-                        
-                        Text(lang.text(id: "Stabil & hemat suhu", en: "Stable & cool thermal"))
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundColor(Color(hex: "D1D5DB"))
-                    }
-                    .frame(maxWidth: .infinity)
-                    .frame(height: 104)
-                    .background(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .fill(selectedMode == "Balance" ? Color(hex: "D91B24").opacity(0.20) : Color(hex: "1A1C21"))
-                    )
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 16, style: .continuous)
-                            .stroke(
-                                selectedMode == "Balance" ? Color(hex: "D91B24") : Color.white.opacity(0.10),
-                                lineWidth: selectedMode == "Balance" ? 1.5 : 1
+                VStack(spacing: 14) {
+                    RoundedRectangle(cornerRadius: 2.5, style: .continuous)
+                        .fill(Color.white.opacity(0.34))
+                        .frame(width: 40, height: 4.5)
+                        .padding(.top, 10)
+                    
+                    HStack(alignment: .center, spacing: 12) {
+                        Image(uiImage: iconManager.getImage(for: game.bundleId))
+                            .resizable()
+                            .scaledToFill()
+                            .frame(width: 52, height: 52)
+                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .stroke(Color.white.opacity(0.28), lineWidth: 1.2)
                             )
-                    )
+                            .shadow(color: Color.black.opacity(0.45), radius: 6, y: 2)
+                        
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(game.title)
+                                .font(.axgc(19, weight: .bold))
+                                .foregroundColor(.white)
+                            
+                            Text(game.bundleId)
+                                .font(.condensed(11.5))
+                                .foregroundColor(Color(hex: "D1D5DB"))
+                                .lineLimit(1)
+                            
+                            HStack(spacing: 6) {
+                                HStack(spacing: 4) {
+                                    Image(systemName: "clock")
+                                        .font(.system(size: 10, weight: .semibold))
+                                    Text(engine.formattedGamePlaytime(for: game.bundleId))
+                                        .font(.condensed(11.5))
+                                }
+                                .foregroundColor(.white)
+                                .padding(.horizontal, 7)
+                                .padding(.vertical, 3)
+                                .background(
+                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                        .fill(Color(hex: "1A1C21").opacity(0.9))
+                                )
+                                
+                                Text("\(engine.playCount(for: game.bundleId))x Main")
+                                    .font(.axgc(11, weight: .bold))
+                                    .foregroundColor(Color(hex: "FCA5A5"))
+                                    .padding(.horizontal, 7)
+                                    .padding(.vertical, 3)
+                                    .background(
+                                        RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                            .fill(Color(hex: "D91B24").opacity(0.20))
+                                    )
+                            }
+                        }
+                        
+                        Spacer()
+                        
+                        Text(AppConfig.targetOBVersion)
+                            .font(.axgc(12, weight: .bold))
+                            .foregroundColor(Color(hex: "FCA5A5"))
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 4)
+                            .background(
+                                RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                    .fill(Color(hex: "1A1C21").opacity(0.9))
+                            )
+                    }
+                    .padding(.horizontal, 18)
                 }
-                .buttonStyle(PlainButtonStyle())
             }
             
-            // Bottom Slide-to-Launch Track
-            GeometryReader { sliderGeo in
-                ZStack(alignment: .leading) {
-                    Capsule()
-                        .fill(Color(hex: "1A1C21"))
-                        .overlay(Capsule().stroke(Color.white.opacity(0.14), lineWidth: 1))
-                    
-                    HStack {
-                        Spacer()
-                        Text(lang.text(id: "Geser untuk Membuka Game", en: "Slide to Launch Game"))
-                            .font(.rajdhani(15, weight: .bold))
-                            .foregroundColor(Color(hex: "D1D5DB"))
-                            .padding(.trailing, 24)
-                    }
-                    
-                    HStack(spacing: 2) {
-                        Image(systemName: "play.fill")
-                            .font(.system(size: 12, weight: .heavy))
-                        Image(systemName: "play.fill")
-                            .font(.system(size: 12, weight: .heavy))
-                        Image(systemName: "play.fill")
-                            .font(.system(size: 12, weight: .heavy))
-                    }
+            VStack(alignment: .leading, spacing: 14) {
+                Text(lang.text(id: "Pilih Mode Peluncuran", en: "Select Launch Mode"))
+                    .font(.axgc(15, weight: .bold))
                     .foregroundColor(.white)
-                    .frame(width: 84, height: 44)
-                    .background(Color(hex: "D91B24"))
-                    .clipShape(Capsule())
-                    .shadow(color: Color(hex: "D91B24").opacity(0.45), radius: 8, x: 0, y: 2)
-                    .padding(.leading, 4)
-                    .offset(x: slideOffset)
-                    .gesture(
-                        DragGesture()
-                            .onChanged { val in
-                                let maxDrag = sliderGeo.size.width - 92
-                                if val.translation.width > 0 && val.translation.width <= maxDrag {
-                                    slideOffset = val.translation.width
-                                }
-                            }
-                            .onEnded { _ in
-                                let maxDrag = sliderGeo.size.width - 92
-                                if slideOffset > maxDrag * 0.65 {
-                                    withAnimation(.spring()) {
-                                        slideOffset = maxDrag
-                                    }
-                                    executeLaunch()
-                                } else {
-                                    withAnimation(.spring()) {
-                                        slideOffset = 0
-                                    }
-                                }
-                            }
-                    )
-                    .onTapGesture {
-                        executeLaunch()
+                
+                // RedCorner-style 2-Card Mode Grid with Checkmark on Active Card
+                HStack(spacing: 12) {
+                    modeCard(
+                        title: "Competitive",
+                        subtitle: lang.text(id: "Boost respons instan", en: "Instant response boost"),
+                        icon: "trophy.fill",
+                        isSelected: selectedMode == "Competitive"
+                    ) {
+                        selectedMode = "Competitive"
+                        engine.applyGameModeProfile("Competitive")
+                    }
+                    
+                    modeCard(
+                        title: "Balance",
+                        subtitle: lang.text(id: "Stabil & hemat suhu", en: "Stable & cool thermal"),
+                        icon: "slider.horizontal.below.rectangle",
+                        isSelected: selectedMode == "Balance"
+                    ) {
+                        selectedMode = "Balance"
+                        engine.applyGameModeProfile("Balance")
                     }
                 }
+                
+                // Slide-to-Launch Capsule
+                GeometryReader { sliderGeo in
+                    ZStack(alignment: .leading) {
+                        Capsule()
+                            .fill(Color(hex: "1A1C21"))
+                            .overlay(Capsule().stroke(Color.white.opacity(0.14), lineWidth: 1))
+                        
+                        HStack {
+                            Spacer()
+                            Text(lang.text(id: "Geser untuk Membuka Game", en: "Slide to Launch Game"))
+                                .font(.axgc(14, weight: .bold))
+                                .foregroundColor(Color(hex: "D1D5DB"))
+                                .padding(.trailing, 22)
+                        }
+                        
+                        HStack(spacing: 2) {
+                            Image(systemName: "play.fill")
+                                .font(.system(size: 11, weight: .heavy))
+                            Image(systemName: "play.fill")
+                                .font(.system(size: 11, weight: .heavy))
+                            Image(systemName: "play.fill")
+                                .font(.system(size: 11, weight: .heavy))
+                        }
+                        .foregroundColor(.white)
+                        .frame(width: 82, height: 44)
+                        .background(Color(hex: "D91B24"))
+                        .clipShape(Capsule())
+                        .shadow(color: Color(hex: "D91B24").opacity(0.45), radius: 8, x: 0, y: 2)
+                        .padding(.leading, 4)
+                        .offset(x: slideOffset)
+                        .gesture(
+                            DragGesture()
+                                .onChanged { val in
+                                    let maxDrag = sliderGeo.size.width - 90
+                                    if val.translation.width > 0 && val.translation.width <= maxDrag {
+                                        slideOffset = val.translation.width
+                                    }
+                                }
+                                .onEnded { _ in
+                                    let maxDrag = sliderGeo.size.width - 90
+                                    if slideOffset > maxDrag * 0.65 {
+                                        withAnimation(.spring()) {
+                                            slideOffset = maxDrag
+                                        }
+                                        executeLaunch()
+                                    } else {
+                                        withAnimation(.spring()) {
+                                            slideOffset = 0
+                                        }
+                                    }
+                                }
+                        )
+                        .onTapGesture {
+                            executeLaunch()
+                        }
+                    }
+                }
+                .frame(height: 52)
+                .padding(.top, 2)
             }
-            .frame(height: 52)
+            .padding(.horizontal, 18)
+            .padding(.top, 14)
+            .padding(.bottom, 34)
         }
-        .padding(18)
-        .background(
-            ZStack {
-                Color(hex: "24272D")
-                Image(uiImage: iconManager.getImage(for: game.bundleId))
-                    .resizable()
-                    .scaledToFill()
-                    .opacity(0.08)
-                    .blur(radius: 14)
-                    .clipped()
-            }
-        )
-        .clipShape(RoundedRectangle(cornerRadius: 26, style: .continuous))
+        .background(Color(hex: "24272D"))
+        .clipShape(RoundedCornerShape(radius: 26, corners: [.topLeft, .topRight]))
         .overlay(
-            RoundedRectangle(cornerRadius: 26, style: .continuous)
-                .stroke(Color.white.opacity(0.16), lineWidth: 1.2)
+            RoundedCornerShape(radius: 26, corners: [.topLeft, .topRight])
+                .stroke(Color.white.opacity(0.14), lineWidth: 1)
         )
-        .padding(.horizontal, 16)
-        .padding(.bottom, 24)
+        .onAppear {
+            selectedMode = engine.activeGameMode
+        }
+    }
+    
+    @ViewBuilder
+    private func modeCard(title: String, subtitle: String, icon: String, isSelected: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            ZStack(alignment: .topTrailing) {
+                VStack(spacing: 7) {
+                    Image(systemName: icon)
+                        .font(.system(size: 24, weight: .bold))
+                        .foregroundColor(isSelected ? Color(hex: "FF2934") : Color(hex: "D1D5DB"))
+                    
+                    Text(title)
+                        .font(.axgc(15.5, weight: .bold))
+                        .foregroundColor(.white)
+                    
+                    Text(subtitle)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(Color(hex: "D1D5DB"))
+                        .multilineTextAlignment(.center)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 108)
+                .padding(.horizontal, 8)
+                
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 11, weight: .bold))
+                        .foregroundColor(Color(hex: "FF2934"))
+                        .padding(10)
+                }
+            }
+            .background(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(isSelected ? Color(hex: "D91B24").opacity(0.16) : Color(hex: "1A1C21"))
+            )
+            .overlay(
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .stroke(isSelected ? Color(hex: "D91B24") : Color.white.opacity(0.10), lineWidth: isSelected ? 1.5 : 1)
+            )
+        }
+        .buttonStyle(TactileScaleButtonStyle())
     }
     
     private func executeLaunch() {
@@ -768,18 +880,18 @@ struct BottomNoticeCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(title)
-                .font(.rajdhani(22, weight: .bold))
+                .font(.axgc(21, weight: .bold))
                 .foregroundColor(.white)
             
             Text(message)
-                .font(.rajdhani(15.5, weight: .medium))
+                .font(.axgc(15, weight: .medium))
                 .foregroundColor(Color(hex: "D1D5DB"))
                 .lineSpacing(4)
                 .fixedSize(horizontal: false, vertical: true)
             
             Button(action: onDismiss) {
                 Text("Tutup")
-                    .font(.rajdhani(17, weight: .bold))
+                    .font(.axgc(16, weight: .bold))
                     .foregroundColor(.white)
                     .frame(maxWidth: .infinity)
                     .frame(height: 48)
@@ -812,383 +924,5 @@ struct RoundedCornerShape: Shape {
             cornerRadii: CGSize(width: radius, height: radius)
         )
         return Path(path.cgPath)
-    }
-}
-
-struct IPADocumentPicker: UIViewControllerRepresentable {
-    var onPick: (URL) -> Void
-    
-    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [UTType.item], asCopy: true)
-        picker.delegate = context.coordinator
-        picker.allowsMultipleSelection = false
-        return picker
-    }
-    
-    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
-    
-    func makeCoordinator() -> Coordinator {
-        Coordinator(self)
-    }
-    
-    class Coordinator: NSObject, UIDocumentPickerDelegate {
-        let parent: IPADocumentPicker
-        init(_ parent: IPADocumentPicker) { self.parent = parent }
-        
-        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
-            guard let url = urls.first else { return }
-            parent.onPick(url)
-        }
-    }
-}
-
-struct AddIPASheetView: View {
-    @Binding var installedGames: [InstalledGame]
-    @Environment(\.presentationMode) var presentationMode
-    
-    @State private var searchQuery: String = ""
-    @State private var detectedIPAs: [DeviceIPAInfo] = []
-    @State private var isScanning: Bool = true
-    @State private var showFilePicker: Bool = false
-    @State private var showManualInput: Bool = false
-    @State private var manualName: String = ""
-    @State private var manualScheme: String = ""
-    
-    struct DeviceIPAInfo: Identifiable {
-        let id = UUID()
-        let name: String
-        let bundleId: String
-        let scheme: String
-        let badge: String
-    }
-    
-    private let candidateIPAs: [DeviceIPAInfo] = [
-        DeviceIPAInfo(name: "Mobile Legends: Bang Bang", bundleId: "com.mobile.legends", scheme: "mobilelegends://", badge: "ML"),
-        DeviceIPAInfo(name: "PUBG MOBILE", bundleId: "com.tencent.ig", scheme: "pubgmobile://", badge: "PUBG"),
-        DeviceIPAInfo(name: "Call of Duty: Mobile", bundleId: "com.activision.callofduty.shooter", scheme: "codm://", badge: "CODM"),
-        DeviceIPAInfo(name: "Roblox", bundleId: "com.roblox.robloxmobile", scheme: "roblox://", badge: "RBLX"),
-        DeviceIPAInfo(name: "Genshin Impact", bundleId: "com.miHoYo.GenshinImpact", scheme: "genshin://", badge: "GI"),
-        DeviceIPAInfo(name: "Honor of Kings", bundleId: "com.levelinfinite.sgameGlobal", scheme: "hok://", badge: "HOK"),
-        DeviceIPAInfo(name: "Subway Surfers", bundleId: "com.kiloo.subwaysurfers", scheme: "subwaysurfers://", badge: "SUB"),
-        DeviceIPAInfo(name: "Brawl Stars", bundleId: "com.supercell.brawlstars", scheme: "brawlstars://", badge: "BS"),
-        DeviceIPAInfo(name: "Clash of Clans", bundleId: "com.supercell.clashofclans", scheme: "clashofclans://", badge: "COC"),
-        DeviceIPAInfo(name: "Clash Royale", bundleId: "com.supercell.clashroyale", scheme: "clashroyale://", badge: "CR"),
-        DeviceIPAInfo(name: "eFootball", bundleId: "jp.konami.pesam", scheme: "efootball://", badge: "PES"),
-        DeviceIPAInfo(name: "EA Sports FC / FIFA", bundleId: "com.ea.gp.fifamobile", scheme: "fifamobile://", badge: "FC"),
-        DeviceIPAInfo(name: "Minecraft", bundleId: "com.mojang.minecraftpe", scheme: "minecraft://", badge: "MC"),
-        DeviceIPAInfo(name: "Stumble Guys", bundleId: "com.kitkagames.fallbuddies", scheme: "stumbleguys://", badge: "SG"),
-        DeviceIPAInfo(name: "Among Us", bundleId: "com.innersloth.amongus", scheme: "amongus://", badge: "AU"),
-        DeviceIPAInfo(name: "8 Ball Pool", bundleId: "com.miniclip.eightballpool", scheme: "eightballpool://", badge: "8BP"),
-        DeviceIPAInfo(name: "League of Legends: Wild Rift", bundleId: "com.riotgames.league.wildrift", scheme: "wildrift://", badge: "WR"),
-        DeviceIPAInfo(name: "CarX Street", bundleId: "com.carxtech.street", scheme: "carxstreet://", badge: "CXS")
-    ]
-    
-    var filteredIPAs: [DeviceIPAInfo] {
-        if searchQuery.isEmpty {
-            return detectedIPAs
-        } else {
-            return detectedIPAs.filter { $0.name.localizedCaseInsensitiveContains(searchQuery) }
-        }
-    }
-    
-    private func scanDeviceIPAs() {
-        var found: [DeviceIPAInfo] = []
-        for item in candidateIPAs {
-            if item.bundleId == "com.dts.freefireth" || item.bundleId == "com.dts.freefiremax" {
-                continue
-            }
-            if let url = URL(string: item.scheme), UIApplication.shared.canOpenURL(url) {
-                found.append(item)
-            }
-        }
-        self.detectedIPAs = found
-        self.isScanning = false
-    }
-    
-    var body: some View {
-        ZStack {
-            Color(hex: "32353C").ignoresSafeArea()
-            
-            VStack(spacing: 16) {
-                HStack {
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text("Pilih IPA di iPhone")
-                            .font(.rajdhani(20, weight: .bold))
-                            .foregroundColor(.white)
-                        Text("Pilih IPA terpasang atau ambil file dari iPhone")
-                            .font(.system(size: 12, weight: .medium))
-                            .foregroundColor(Color(hex: "D1D5DB"))
-                    }
-                    Spacer()
-                    Button(action: { presentationMode.wrappedValue.dismiss() }) {
-                        Image(systemName: "xmark")
-                            .font(.system(size: 14, weight: .bold))
-                            .foregroundColor(.white)
-                            .frame(width: 44, height: 44)
-                            .background(Color(hex: "24272D"))
-                            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                    .stroke(Color.white.opacity(0.14), lineWidth: 1)
-                            )
-                    }
-                    .buttonStyle(PlainButtonStyle())
-                }
-                .padding(.top, 12)
-                
-                HStack(spacing: 10) {
-                    Image(systemName: "magnifyingglass")
-                        .foregroundColor(Color(hex: "B8BEC9"))
-                    TextField("Cari IPA di iPhone...", text: $searchQuery)
-                        .font(.system(size: 13))
-                        .foregroundColor(.white)
-                }
-                .padding(12)
-                .background(Color(hex: "1A1C21"))
-                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.10), lineWidth: 1))
-                
-                HStack {
-                    Text("IPA Terdeteksi di iPhone:")
-                        .font(.system(size: 12, weight: .medium))
-                        .foregroundColor(Color(hex: "D1D5DB"))
-                    Spacer()
-                    if isScanning {
-                        Text("Memindai...")
-                            .font(.rajdhani(13, weight: .bold))
-                            .foregroundColor(Color(hex: "FCA5A5"))
-                    } else {
-                        Text("\(filteredIPAs.count) IPA Terdeteksi")
-                            .font(.rajdhani(13, weight: .bold))
-                            .foregroundColor(filteredIPAs.isEmpty ? Color(hex: "D1D5DB") : Color(hex: "4ADE80"))
-                    }
-                }
-                .padding(.horizontal, 2)
-                
-                if isScanning {
-                    Spacer()
-                    ProgressView()
-                        .progressViewStyle(CircularProgressViewStyle(tint: Color(hex: "D91B24")))
-                        .scaleEffect(1.2)
-                    Spacer()
-                } else if filteredIPAs.isEmpty {
-                    ScrollView(showsIndicators: false) {
-                        VStack(spacing: 16) {
-                            Spacer().frame(height: 8)
-                            
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                    .fill(Color(hex: "24272D"))
-                                    .frame(width: 64, height: 64)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 18, style: .continuous)
-                                            .stroke(Color(hex: "D91B24").opacity(0.5), lineWidth: 1)
-                                    )
-                                Image(systemName: "iphone.slash")
-                                    .font(.system(size: 26, weight: .bold))
-                                    .foregroundColor(Color(hex: "FF2934"))
-                            }
-                            
-                            VStack(spacing: 6) {
-                                Text("Tidak Ada IPA Lain Terdeteksi")
-                                    .font(.rajdhani(17, weight: .bold))
-                                    .foregroundColor(.white)
-                                Text("Hanya IPA yang terpasang di iPhone Anda yang akan muncul di daftar ini.")
-                                    .font(.system(size: 12.5, weight: .medium))
-                                    .foregroundColor(Color(hex: "D1D5DB"))
-                                    .multilineTextAlignment(.center)
-                                    .padding(.horizontal, 12)
-                            }
-                            
-                            VStack(spacing: 12) {
-                                Button(action: { showFilePicker = true }) {
-                                    HStack(spacing: 8) {
-                                        Image(systemName: "folder.fill")
-                                            .font(.system(size: 13, weight: .bold))
-                                        Text("Pilih File IPA dari Penyimpanan iPhone")
-                                            .font(.rajdhani(14, weight: .bold))
-                                    }
-                                    .foregroundColor(.white)
-                                    .frame(maxWidth: .infinity)
-                                    .frame(minHeight: 46)
-                                    .background(Color(hex: "D91B24"))
-                                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                }
-                                .buttonStyle(PlainButtonStyle())
-                                
-                                Button(action: { showManualInput.toggle() }) {
-                                    HStack(spacing: 8) {
-                                        Image(systemName: "plus.square")
-                                            .font(.system(size: 13, weight: .bold))
-                                        Text(showManualInput ? "Tutup Form Manual" : "Input URL Scheme IPA Manual")
-                                            .font(.rajdhani(14, weight: .bold))
-                                    }
-                                    .foregroundColor(.white)
-                                    .frame(maxWidth: .infinity)
-                                    .frame(minHeight: 46)
-                                    .background(Color(hex: "24272D"))
-                                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                            .stroke(Color.white.opacity(0.14), lineWidth: 1)
-                                    )
-                                }
-                                .buttonStyle(PlainButtonStyle())
-                            }
-                            
-                            if showManualInput {
-                                VStack(spacing: 12) {
-                                    TextField("Nama IPA / Game", text: $manualName)
-                                        .font(.system(size: 13))
-                                        .foregroundColor(.white)
-                                        .padding(12)
-                                        .background(Color(hex: "1A1C21"))
-                                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                    
-                                    TextField("URL Scheme (contoh: roblox://)", text: $manualScheme)
-                                        .font(.system(size: 13))
-                                        .foregroundColor(.white)
-                                        .padding(12)
-                                        .background(Color(hex: "1A1C21"))
-                                        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                    
-                                    Button(action: {
-                                        let name = manualName.trimmingCharacters(in: .whitespacesAndNewlines)
-                                        var scheme = manualScheme.trimmingCharacters(in: .whitespacesAndNewlines)
-                                        if !name.isEmpty && !scheme.isEmpty {
-                                            if !scheme.contains("://") {
-                                                scheme = "\(scheme)://"
-                                            }
-                                            let newGame = InstalledGame(
-                                                id: UUID().uuidString,
-                                                title: name,
-                                                bundleId: "com.goddatax.\(name.lowercased())",
-                                                scheme: scheme,
-                                                isInstalled: true
-                                            )
-                                            installedGames.append(newGame)
-                                            presentationMode.wrappedValue.dismiss()
-                                        }
-                                    }) {
-                                        Text("Tambahkan IPA")
-                                            .font(.rajdhani(14, weight: .bold))
-                                            .foregroundColor(.white)
-                                            .frame(maxWidth: .infinity)
-                                            .frame(minHeight: 44)
-                                            .background(manualName.isEmpty || manualScheme.isEmpty ? Color(hex: "1A1C21") : Color(hex: "D91B24"))
-                                            .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-                                    }
-                                    .disabled(manualName.isEmpty || manualScheme.isEmpty)
-                                }
-                                .padding(14)
-                                .background(Color(hex: "24272D"))
-                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                                        .stroke(Color.white.opacity(0.10), lineWidth: 1)
-                                )
-                            }
-                        }
-                    }
-                } else {
-                    ScrollView(showsIndicators: false) {
-                        VStack(spacing: 10) {
-                            ForEach(filteredIPAs) { item in
-                                let isAlreadyAdded = installedGames.contains(where: { $0.bundleId == item.bundleId })
-                                
-                                HStack(spacing: 12) {
-                                    ZStack {
-                                        RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                            .fill(Color(hex: "1A1C21"))
-                                            .frame(width: 44, height: 44)
-                                            .overlay(
-                                                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                                    .stroke(Color(hex: "D91B24").opacity(0.45), lineWidth: 1)
-                                            )
-                                        Text(item.badge)
-                                            .font(.rajdhani(13, weight: .bold))
-                                            .foregroundColor(Color(hex: "FCA5A5"))
-                                    }
-                                    
-                                    VStack(alignment: .leading, spacing: 2) {
-                                        Text(item.name)
-                                            .font(.rajdhani(15, weight: .bold))
-                                            .foregroundColor(.white)
-                                        Text(item.bundleId)
-                                            .font(.system(size: 11))
-                                            .foregroundColor(Color(hex: "B8BEC9"))
-                                    }
-                                    
-                                    Spacer()
-                                    
-                                    Button(action: {
-                                        if !isAlreadyAdded {
-                                            let newGame = InstalledGame(
-                                                id: item.id.uuidString,
-                                                title: item.name,
-                                                bundleId: item.bundleId,
-                                                scheme: item.scheme,
-                                                isInstalled: true
-                                            )
-                                            installedGames.append(newGame)
-                                            presentationMode.wrappedValue.dismiss()
-                                        }
-                                    }) {
-                                        Text(isAlreadyAdded ? "Ditambahkan" : "+ Tambah")
-                                            .font(.rajdhani(13, weight: .bold))
-                                            .foregroundColor(.white)
-                                            .padding(.horizontal, 12)
-                                            .frame(minHeight: 44)
-                                            .background(isAlreadyAdded ? Color(hex: "1A1C21") : Color(hex: "D91B24"))
-                                            .clipShape(RoundedRectangle(cornerRadius: 8, style: .continuous))
-                                    }
-                                    .disabled(isAlreadyAdded)
-                                }
-                                .padding(12)
-                                .background(Color(hex: "24272D"))
-                                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).stroke(Color.white.opacity(0.10), lineWidth: 1))
-                            }
-                            
-                            Button(action: { showFilePicker = true }) {
-                                HStack(spacing: 8) {
-                                    Image(systemName: "folder.fill")
-                                        .font(.system(size: 12, weight: .bold))
-                                    Text("Pilih File IPA Lain dari iPhone")
-                                        .font(.rajdhani(13, weight: .bold))
-                                }
-                                .foregroundColor(.white)
-                                .frame(maxWidth: .infinity)
-                                .frame(minHeight: 44)
-                                .background(Color(hex: "24272D"))
-                                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.14), lineWidth: 1))
-                            }
-                            .padding(.top, 6)
-                        }
-                    }
-                }
-            }
-            .padding(20)
-        }
-        .onAppear {
-            scanDeviceIPAs()
-        }
-        .sheet(isPresented: $showFilePicker) {
-            IPADocumentPicker { fileUrl in
-                let rawName = fileUrl.deletingPathExtension().lastPathComponent
-                let cleanTitle = rawName.isEmpty ? "IPA Game" : rawName
-                let cleanScheme = "\(cleanTitle.lowercased().filter { $0.isLetter || $0.isNumber })://"
-                let newGame = InstalledGame(
-                    id: UUID().uuidString,
-                    title: cleanTitle,
-                    bundleId: "com.goddatax.\(cleanTitle.lowercased())",
-                    scheme: cleanScheme,
-                    isInstalled: true
-                )
-                installedGames.append(newGame)
-                presentationMode.wrappedValue.dismiss()
-            }
-        }
     }
 }

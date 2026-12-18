@@ -24,6 +24,12 @@
 		AA010015 /* Rajdhani-SemiBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BB010016 /* Rajdhani-SemiBold.ttf */; };
 		AA010016 /* Rajdhani-Medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BB010017 /* Rajdhani-Medium.ttf */; };
 		AA010017 /* Rajdhani-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BB010018 /* Rajdhani-Regular.ttf */; };
+		AA010023 /* axgc_regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BB010024 /* axgc_regular.ttf */; };
+		AA010024 /* axgc_medium.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BB010025 /* axgc_medium.ttf */; };
+		AA010025 /* axgc_semibold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BB010026 /* axgc_semibold.ttf */; };
+		AA010026 /* axgc_bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BB010027 /* axgc_bold.ttf */; };
+		AA010027 /* axgc_extrabold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BB010028 /* axgc_extrabold.ttf */; };
+		AA010028 /* condensed.ttf in Resources */ = {isa = PBXBuildFile; fileRef = BB010029 /* condensed.ttf */; };
 		AA010018 /* LanguageManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB010019 /* LanguageManager.swift */; };
 		AA010019 /* GamingEngineService.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB010020 /* GamingEngineService.swift */; };
 		AA010020 /* TouchMatrixCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB010021 /* TouchMatrixCard.swift */; };
@@ -51,6 +57,12 @@
 		BB010016 /* Rajdhani-SemiBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Fonts/Rajdhani-SemiBold.ttf; sourceTree = "<group>"; };
 		BB010017 /* Rajdhani-Medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Fonts/Rajdhani-Medium.ttf; sourceTree = "<group>"; };
 		BB010018 /* Rajdhani-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Fonts/Rajdhani-Regular.ttf; sourceTree = "<group>"; };
+		BB010024 /* axgc_regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Fonts/axgc_regular.ttf; sourceTree = "<group>"; };
+		BB010025 /* axgc_medium.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Fonts/axgc_medium.ttf; sourceTree = "<group>"; };
+		BB010026 /* axgc_semibold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Fonts/axgc_semibold.ttf; sourceTree = "<group>"; };
+		BB010027 /* axgc_bold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Fonts/axgc_bold.ttf; sourceTree = "<group>"; };
+		BB010028 /* axgc_extrabold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Fonts/axgc_extrabold.ttf; sourceTree = "<group>"; };
+		BB010029 /* condensed.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = Fonts/condensed.ttf; sourceTree = "<group>"; };
 		BB010019 /* LanguageManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LanguageManager.swift; sourceTree = "<group>"; };
 		BB010020 /* GamingEngineService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GamingEngineService.swift; sourceTree = "<group>"; };
 		BB010021 /* TouchMatrixCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TouchMatrixCard.swift; sourceTree = "<group>"; };
@@ -115,6 +127,12 @@
 				BB010016 /* Rajdhani-SemiBold.ttf */,
 				BB010017 /* Rajdhani-Medium.ttf */,
 				BB010018 /* Rajdhani-Regular.ttf */,
+				BB010024 /* axgc_regular.ttf */,
+				BB010025 /* axgc_medium.ttf */,
+				BB010026 /* axgc_semibold.ttf */,
+				BB010027 /* axgc_bold.ttf */,
+				BB010028 /* axgc_extrabold.ttf */,
+				BB010029 /* condensed.ttf */,
 			);
 			name = Fonts;
 			sourceTree = "<group>";
@@ -226,6 +244,12 @@
 				AA010015 /* Rajdhani-SemiBold.ttf in Resources */,
 				AA010016 /* Rajdhani-Medium.ttf in Resources */,
 				AA010017 /* Rajdhani-Regular.ttf in Resources */,
+				AA010023 /* axgc_regular.ttf in Resources */,
+				AA010024 /* axgc_medium.ttf in Resources */,
+				AA010025 /* axgc_semibold.ttf in Resources */,
+				AA010026 /* axgc_bold.ttf in Resources */,
+				AA010027 /* axgc_extrabold.ttf in Resources */,
+				AA010028 /* condensed.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

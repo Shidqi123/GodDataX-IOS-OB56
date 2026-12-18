@@ -15,6 +15,36 @@ struct StatusProfileView: View {
     var body: some View {
         ScrollView(showsIndicators: false) {
             VStack(spacing: 16) {
+                // RedCorner-style Header + iOS Badge
+                HStack(alignment: .center) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(lang.text(id: "Informasi", en: "Info"))
+                            .font(.axgc(28, weight: .bold))
+                            .foregroundColor(.white)
+                        Text(lang.text(id: "Perangkat & Setelan", en: "Device & Settings"))
+                            .font(.axgc(12, weight: .medium))
+                            .foregroundColor(Color(hex: "B8BEC9"))
+                    }
+                    
+                    Spacer()
+                    
+                    Text("iOS \(currentIOSVersion)")
+                        .font(.axgc(12, weight: .bold))
+                        .foregroundColor(Color(hex: "4ADE80"))
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 6)
+                        .background(
+                            RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                .fill(Color(hex: "24272D"))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .stroke(Color.white.opacity(0.10), lineWidth: 1)
+                                )
+                        )
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 10)
+                
                 // 1. Real-time Device iOS Compatibility Card
                 GlassCard(borderColor: Color.white.opacity(0.10), cornerRadius: 18) {
                     VStack(alignment: .leading, spacing: 10) {
@@ -75,9 +105,8 @@ struct StatusProfileView: View {
                 }
                 .padding(.horizontal, 20)
                 
-                Spacer(minLength: 32)
+                Spacer(minLength: 96)
             }
-            .padding(.top, 2)
         }
         .onAppear {
             currentIOSVersion = UIDevice.current.systemVersion

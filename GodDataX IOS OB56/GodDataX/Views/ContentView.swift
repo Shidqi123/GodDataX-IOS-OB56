@@ -75,32 +75,18 @@ struct ContentView: View {
     
     var body: some View {
         ZStack {
-            // Requested Matte Slate Grey Theme Background (#32353C)
+            // Matte Slate Grey Theme Background (#32353C)
             Color(hex: "32353C")
                 .ignoresSafeArea()
             
-            // Main Application Layer (Login or Authenticated Menu)
+            // Main Application Layer
             ZStack {
                 if !authService.isAuthenticated {
                     LoginView()
                         .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 } else {
-                    VStack(spacing: 14) {
-                        // Top User Profile + iOS Liquid Glass Navbar Header
-                        VStack(spacing: 14) {
-                            TopUserProfileHeader()
-                            LiquidGlassSegmentedNavBar(
-                                selectedTab: $selectedTab,
-                                onSelectTab: { newIndex in
-                                    tabSlideDirection = newIndex >= selectedTab ? 1.0 : -1.0
-                                    selectedTab = newIndex
-                                }
-                            )
-                        }
-                        .padding(.horizontal, 20)
-                        .padding(.top, 10)
-                        
-                        // Active Tab View Body with directional fluid transition
+                    ZStack(alignment: .bottom) {
+                        // Active Tab View Body
                         ZStack {
                             if selectedTab == 0 {
                                 MainDashboardView()
@@ -114,6 +100,17 @@ struct ContentView: View {
                             }
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        
+                        // Floating Bottom iOS Liquid Glass Navbar
+                        LiquidGlassSegmentedNavBar(
+                            selectedTab: $selectedTab,
+                            onSelectTab: { newIndex in
+                                tabSlideDirection = newIndex >= selectedTab ? 1.0 : -1.0
+                                selectedTab = newIndex
+                            }
+                        )
+                        .padding(.horizontal, 24)
+                        .padding(.bottom, 10)
                     }
                     .blur(radius: modal.isAnyModalActive ? 5 : 0)
                     .allowsHitTesting(!modal.isAnyModalActive)
@@ -122,7 +119,7 @@ struct ContentView: View {
             }
             .scaleEffect(isLaunchFinished ? 1.0 : contentEntranceScale)
             
-            // Full-Screen Dimmed Backdrop (NO horizontal cut line below navbar!)
+            // Full-Screen Dimmed Backdrop (NO horizontal cut line)
             if modal.isAnyModalActive {
                 Color.black.opacity(0.60)
                     .ignoresSafeArea()
@@ -144,6 +141,7 @@ struct ContentView: View {
                         modal.dismissAll()
                     }
                 }
+                .ignoresSafeArea(.all, edges: .bottom)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .zIndex(20)
             }
