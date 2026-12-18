@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct NoticeData: Identifiable {
     let id = UUID()
@@ -14,170 +15,105 @@ struct StatusProfileView: View {
     @State private var activeNotice: NoticeData? = nil
     @State private var showingLanguageSheet = false
     
-    // Realtime timer starting from 00:00:00 when the user enters the app
-    @State private var elapsedSeconds: Int = 0
-    @State private var obCountdownString: String = AuthService.getOB56CountdownString()
-    let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
-    
     init(isModalActive: Binding<Bool> = .constant(false)) {
         self._isModalActive = isModalActive
     }
     
     var body: some View {
         ZStack {
-            // Main Scrollable Content
             ScrollView(showsIndicators: false) {
-                VStack(spacing: 20) {
-                    
-                    // 1. TOP USER CARD (Matching Image 2 with device-specific random user-id, GREEN checkmark & copy button)
-                    GlassCard(borderColor: Color(hex: "FF1E27").opacity(0.25), cornerRadius: 20) {
-                        HStack(spacing: 14) {
-                            // User Avatar Icon (Rounded rectangle with person icon)
-                            ZStack {
-                                RoundedRectangle(cornerRadius: 16)
-                                    .fill(Color(hex: "1A1D26"))
-                                    .frame(width: 58, height: 58)
-                                    .overlay(
-                                        RoundedRectangle(cornerRadius: 16)
-                                            .stroke(Color.white.opacity(0.08), lineWidth: 1)
-                                    )
-                                
-                                Image(systemName: "person.fill")
-                                    .font(.system(size: 26))
-                                    .foregroundColor(Color.gray.opacity(0.9))
-                            }
+                VStack(spacing: 16) {
+                    // 1. Device & Build Specifications Card (Matches Screen 03 in Figma)
+                    GlassCard(borderColor: Color.white.opacity(0.10), cornerRadius: 18) {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(lang.text(id: "Informasi Perangkat & Build IPA", en: "Device & IPA Build Info"))
+                                .font(.rajdhani(16, weight: .bold))
+                                .foregroundColor(.white)
                             
-                            // User Details
-                            VStack(alignment: .leading, spacing: 5) {
-                                // Top Tag (Red theme)
-                                HStack(spacing: 6) {
-                                    Text("GodDataX VIP")
-                                        .font(.rajdhani(11, weight: .bold))
-                                        .foregroundColor(Color(hex: "FF1E27"))
-                                        .padding(.horizontal, 8)
-                                        .padding(.vertical, 2)
-                                        .background(Color(hex: "FF1E27").opacity(0.16))
-                                        .clipShape(Capsule())
-                                        .overlay(Capsule().stroke(Color(hex: "FF1E27").opacity(0.35), lineWidth: 1))
-                                    
-                                    Spacer()
-                                }
-                                
-                                // Random device user ID with GREEN checkmark and copy button on the right
-                                HStack(spacing: 6) {
-                                    Text(authService.deviceUserId)
-                                        .font(.rajdhani(18, weight: .bold))
-                                        .foregroundColor(.white)
-                                    
-                                    // GREEN Verified Checkmark
-                                    Image(systemName: "checkmark.seal.fill")
-                                        .font(.system(size: 14))
-                                        .foregroundColor(.green)
-                                    
-                                    Spacer()
-                                    
-                                    // Copy User ID Action Button
-                                    Button(action: copyUserKey) {
-                                        HStack(spacing: 4) {
-                                            Image(systemName: "doc.on.doc")
-                                                .font(.system(size: 14, weight: .bold))
-                                                .foregroundColor(.gray)
-                                        }
-                                        .padding(6)
-                                    }
-                                }
-                                
-                                // Expiry Date (Waktu Kedaluwarsa) - Dynamic Firebase / OB56 Countdown
-                                HStack(spacing: 4) {
-                                    Text(lang.text(id: "Waktu Kedaluwarsa :", en: "Expiration Date :"))
-                                        .font(.rajdhani(13, weight: .medium))
-                                        .foregroundColor(Color.gray.opacity(0.85))
-                                    
-                                    Text(obCountdownString)
-                                        .font(.rajdhani(13, weight: .bold))
-                                        .foregroundColor(Color(hex: "FF1E27"))
-                                }
-                            }
+                            specRow(
+                                key: lang.text(id: "Versi Aplikasi", en: "App Version"),
+                                value: "GodDataX iOS \(AppConfig.appVersion)",
+                                highlightGreen: false
+                            )
+                            Divider().background(Color.white.opacity(0.08))
+                            
+                            specRow(
+                                key: lang.text(id: "Target Patch Game", en: "Target Game Patch"),
+                                value: "Free Fire \(AppConfig.targetOBVersion) (ARM64 Hook)",
+                                highlightGreen: false
+                            )
+                            Divider().background(Color.white.opacity(0.08))
+                            
+                            specRow(
+                                key: lang.text(id: "Kompatibilitas iOS", en: "iOS Compatibility"),
+                                value: AppConfig.supportedVersions,
+                                highlightGreen: false
+                            )
+                            Divider().background(Color.white.opacity(0.08))
+                            
+                            specRow(
+                                key: lang.text(id: "Status Keychain", en: "Keychain Status"),
+                                value: lang.text(id: "1 Lisensi = 1 Perangkat Aktif", en: "1 License = 1 Active Device"),
+                                highlightGreen: true
+                            )
                         }
-                        .padding(.vertical, 2)
                     }
                     .padding(.horizontal, 20)
-                    .padding(.top, 12)
                     
-
-                    // 3. SETELAN DASAR CARD (Without Key Mapping, with custom bottom popup sheet for Bahasa)
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(lang.text(id: "Setelan dasar", en: "Basic Settings"))
-                            .font(.rajdhani(14, weight: .bold))
-                            .foregroundColor(Color.gray.opacity(0.85))
-                            .padding(.horizontal, 24)
-                        
-                        GlassCard(borderColor: Color.white.opacity(0.06), cornerRadius: 18) {
-                            VStack(spacing: 0) {
-                                // Pengaturan Tambahan
-                                ProfileMenuRow(
-                                    title: lang.text(id: "Pengaturan Tambahan", en: "Additional Settings")
-                                ) {
-                                    showNotice(
-                                        title: lang.text(id: "Pengaturan Tambahan", en: "Additional Settings"),
-                                        message: lang.text(
-                                            id: "Optimasi sistem hardware Apple ARM64 aktif.\nHWID: \(authService.hwid)\nUser ID: \(authService.deviceUserId)",
-                                            en: "Apple ARM64 hardware optimization active.\nHWID: \(authService.hwid)\nUser ID: \(authService.deviceUserId)"
-                                        )
+                    // 2. Settings & Official Support Channels Card (Matches Screen 03 in Figma)
+                    GlassCard(borderColor: Color.white.opacity(0.10), cornerRadius: 18) {
+                        VStack(spacing: 2) {
+                            ProfileMenuRow(
+                                title: lang.text(id: "Bahasa Antarmuka", en: "Interface Language"),
+                                trailingText: lang.currentLanguage.title
+                            ) {
+                                openLanguageSheet()
+                            }
+                            
+                            Divider().background(Color.white.opacity(0.08))
+                            
+                            ProfileMenuRow(
+                                title: lang.text(id: "Pengaturan Tambahan ARM64", en: "Additional ARM64 Settings"),
+                                trailingText: lang.text(id: "Aktif", en: "Active")
+                            ) {
+                                showNotice(
+                                    title: lang.text(id: "Pengaturan Tambahan ARM64", en: "Additional ARM64 Settings"),
+                                    message: lang.text(
+                                        id: "Optimasi sistem hardware Apple ARM64 aktif.\nHWID: \(authService.hwid)\nID Perangkat: \(authService.deviceUserId)",
+                                        en: "Apple ARM64 hardware optimization active.\nHWID: \(authService.hwid)\nDevice ID: \(authService.deviceUserId)"
                                     )
-                                }
-                                
-                                Divider().background(Color.white.opacity(0.06)).padding(.vertical, 8)
-                                
-                                // Bahasa (Opens custom bottom popup sheet matching Image 2)
-                                ProfileMenuRow(
-                                    title: lang.text(id: "Bahasa", en: "Language"),
-                                    trailingText: lang.currentLanguage.title
-                                ) {
-                                    openLanguageSheet()
-                                }
+                                )
+                            }
+                            
+                            Divider().background(Color.white.opacity(0.08))
+                            
+                            ProfileMenuRow(
+                                title: lang.text(id: "Saluran Resmi WhatsApp", en: "Official WhatsApp Channel"),
+                                trailingText: lang.text(id: "Buka", en: "Open")
+                            ) {
+                                openSupportURL("https://www.whatsapp.com/channel/0029VbCiXoHBA1f7z76iVB2I")
+                            }
+                            
+                            Divider().background(Color.white.opacity(0.08))
+                            
+                            ProfileMenuRow(
+                                title: lang.text(id: "Komunitas Server Discord", en: "Discord Community Server"),
+                                trailingText: lang.text(id: "Gabung", en: "Join")
+                            ) {
+                                openSupportURL("https://discord.com/invite/5HDEahaFXJ")
                             }
                         }
-                        .padding(.horizontal, 20)
                     }
+                    .padding(.horizontal, 20)
                     
-                    // 4. DUKUNG KAMI CARD (Without TikTok, only WhatsApp & Discord)
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(lang.text(id: "Dukung Kami", en: "Support Us"))
-                            .font(.rajdhani(14, weight: .bold))
-                            .foregroundColor(Color.gray.opacity(0.85))
-                            .padding(.horizontal, 24)
-                        
-                        GlassCard(borderColor: Color.white.opacity(0.06), cornerRadius: 18) {
-                            VStack(spacing: 0) {
-                                // Saluran WhatsApp
-                                ProfileMenuRow(
-                                    title: lang.text(id: "Saluran WhatsApp", en: "WhatsApp Channel")
-                                ) {
-                                    openSupportURL("https://www.whatsapp.com/channel/0029VbCiXoHBA1f7z76iVB2I")
-                                }
-                                
-                                Divider().background(Color.white.opacity(0.06)).padding(.vertical, 8)
-                                
-                                // Server Discord
-                                ProfileMenuRow(
-                                    title: lang.text(id: "Server Discord", en: "Discord Server")
-                                ) {
-                                    openSupportURL("https://discord.com/invite/5HDEahaFXJ")
-                                }
-                            }
-                        }
-                        .padding(.horizontal, 20)
-                    }
-                    
-                    Spacer(minLength: 90)
+                    Spacer(minLength: 32)
                 }
+                .padding(.top, 2)
             }
             .blur(radius: (showingLanguageSheet || activeNotice != nil) ? 4 : 0)
             
-            // Dimmed Background Backdrop
             if showingLanguageSheet || activeNotice != nil {
-                Color.black.opacity(0.68)
+                Color.black.opacity(0.62)
                     .ignoresSafeArea()
                     .transition(.opacity)
                     .onTapGesture {
@@ -186,20 +122,18 @@ struct StatusProfileView: View {
                     .zIndex(10)
             }
             
-            // Custom Language Selection Sheet matching Image 2 reference (with Red accents, NO green text)
             if showingLanguageSheet {
                 VStack {
                     Spacer()
-                    LanguagePickerSheet(isPresented: $showingLanguageSheet, onDismiss: {
+                    LanguagePickerSheet(isPresented: $showingLanguageSheet) {
                         dismissAllModals()
-                    })
+                    }
                 }
                 .ignoresSafeArea(.all, edges: .bottom)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
                 .zIndex(20)
             }
             
-            // Custom Bottom Notice Card matching Image 3 reference & menu Home style
             if let notice = activeNotice {
                 VStack {
                     Spacer()
@@ -218,32 +152,25 @@ struct StatusProfileView: View {
         .animation(.spring(response: 0.38, dampingFraction: 0.8), value: showingLanguageSheet)
         .animation(.spring(response: 0.38, dampingFraction: 0.8), value: activeNotice != nil)
         .onAppear {
-            elapsedSeconds = max(0, Int(Date().timeIntervalSince(authService.sessionStartTime)))
-            obCountdownString = authService.getLiveCountdownString(dayLabel: lang.text(id: "Hari", en: "Days"))
             authService.syncUserWithFirebase()
         }
-        .onReceive(timer) { _ in
-            elapsedSeconds = max(0, Int(Date().timeIntervalSince(authService.sessionStartTime)))
-            obCountdownString = authService.getLiveCountdownString(dayLabel: lang.text(id: "Hari", en: "Days"))
+    }
+    
+    @ViewBuilder
+    private func specRow(key: String, value: String, highlightGreen: Bool) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text(key)
+                .font(.system(size: 12.5, weight: .medium))
+                .foregroundColor(Color(hex: "D1D5DB"))
+            
+            Spacer(minLength: 8)
+            
+            Text(value)
+                .font(.rajdhani(14, weight: .bold))
+                .foregroundColor(highlightGreen ? Color(hex: "4ADE80") : .white)
+                .multilineTextAlignment(.trailing)
         }
-    }
-    
-    // Helpers
-    private func formatTimer(_ totalSeconds: Int) -> String {
-        let hours = totalSeconds / 3600
-        let minutes = (totalSeconds % 3600) / 60
-        let seconds = totalSeconds % 60
-        return String(format: "%02d:%02d:%02d", hours, minutes, seconds)
-    }
-    
-    private func copyUserKey() {
-        UIPasteboard.general.string = authService.deviceUserId
-        let gen = UINotificationFeedbackGenerator()
-        gen.notificationOccurred(.success)
-        showNotice(
-            title: lang.text(id: "Tersalin", en: "Copied"),
-            message: lang.text(id: "User ID berhasil disalin ke clipboard.", en: "User ID successfully copied to clipboard.")
-        )
+        .padding(.vertical, 3)
     }
     
     private func openLanguageSheet() {
@@ -283,7 +210,7 @@ struct StatusProfileView: View {
     }
 }
 
-// Subcomponent: Custom Language Selection Bottom Sheet matching Image 2 reference
+// Language Picker Sheet using squircle radio boxes (zero circular elements)
 struct LanguagePickerSheet: View {
     @ObservedObject var lang = LanguageManager.shared
     @Binding var isPresented: Bool
@@ -293,7 +220,7 @@ struct LanguagePickerSheet: View {
     let languages: [(id: AppLanguage, title: String)] = [
         (.system, "System Default"),
         (.english, "English"),
-        (.indonesian, "Indonesia")
+        (.indonesian, "Bahasa Indonesia")
     ]
     
     var filteredLanguages: [(id: AppLanguage, title: String)] {
@@ -307,54 +234,50 @@ struct LanguagePickerSheet: View {
     
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            // Header
             HStack {
-                Text(lang.text(id: "Bahasa", en: "Language"))
+                Text(lang.text(id: "Pilih Bahasa", en: "Select Language"))
                     .font(.rajdhani(22, weight: .bold))
                     .foregroundColor(.white)
                 
                 Spacer()
                 
                 Button(action: onDismiss) {
-                    Image(systemName: "xmark.circle.fill")
-                        .font(.system(size: 22))
-                        .foregroundColor(Color.gray.opacity(0.6))
+                    Text(lang.text(id: "Tutup", en: "Close"))
+                        .font(.rajdhani(14, weight: .bold))
+                        .foregroundColor(Color(hex: "D1D5DB"))
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 6)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(Color(hex: "1A1C21"))
+                        )
                 }
+                .buttonStyle(PlainButtonStyle())
             }
             .padding(.horizontal, 22)
             .padding(.top, 20)
             
-            // Search Bar matching Image 2
             HStack(spacing: 10) {
                 Image(systemName: "magnifyingglass")
-                    .foregroundColor(Color.gray.opacity(0.7))
-                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundColor(Color(hex: "D1D5DB"))
+                    .font(.system(size: 14, weight: .semibold))
                 
                 TextField(lang.text(id: "Cari bahasa", en: "Search language"), text: $searchText)
                     .font(.rajdhani(16, weight: .medium))
                     .foregroundColor(.white)
                     .autocapitalization(.none)
                     .disableAutocorrection(true)
-                
-                if !searchText.isEmpty {
-                    Button(action: { searchText = "" }) {
-                        Image(systemName: "xmark.circle.fill")
-                            .foregroundColor(Color.gray.opacity(0.6))
-                            .font(.system(size: 15))
-                    }
-                }
             }
             .padding(.horizontal, 14)
             .padding(.vertical, 12)
-            .background(Color(hex: "1A1D24"))
-            .clipShape(RoundedRectangle(cornerRadius: 14))
+            .background(Color(hex: "1A1C21"))
+            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
             .overlay(
-                RoundedRectangle(cornerRadius: 14)
-                    .stroke(Color.white.opacity(0.08), lineWidth: 1)
+                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .stroke(Color.white.opacity(0.10), lineWidth: 1)
             )
             .padding(.horizontal, 22)
             
-            // Language list rows with RED active radio buttons
             VStack(spacing: 4) {
                 ForEach(filteredLanguages, id: \.id) { item in
                     Button(action: {
@@ -370,43 +293,40 @@ struct LanguagePickerSheet: View {
                             
                             Spacer()
                             
-                            // Radio Button in RED theme matching our app
                             ZStack {
-                                Circle()
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
                                     .stroke(
-                                        lang.currentLanguage == item.id ? Color(hex: "FF1E27") : Color.gray.opacity(0.4),
+                                        lang.currentLanguage == item.id ? Color(hex: "D91B24") : Color.white.opacity(0.28),
                                         lineWidth: 2
                                     )
                                     .frame(width: 22, height: 22)
                                 
                                 if lang.currentLanguage == item.id {
-                                    Circle()
-                                        .fill(Color(hex: "FF1E27"))
+                                    RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                        .fill(Color(hex: "D91B24"))
                                         .frame(width: 12, height: 12)
                                 }
                             }
                         }
-                        .padding(.vertical, 14)
+                        .padding(.vertical, 13)
                         .padding(.horizontal, 22)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(PlainButtonStyle())
                 }
             }
-            .padding(.top, 4)
-            .padding(.bottom, 36)
+            .padding(.bottom, 34)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color(hex: "12141A"))
-        .clipShape(RoundedCornerShape(radius: 28, corners: [.topLeft, .topRight]))
+        .background(Color(hex: "24272D"))
+        .clipShape(RoundedCornerShape(radius: 26, corners: [.topLeft, .topRight]))
         .overlay(
-            RoundedCornerShape(radius: 28, corners: [.topLeft, .topRight])
-                .stroke(Color.white.opacity(0.12), lineWidth: 1)
+            RoundedCornerShape(radius: 26, corners: [.topLeft, .topRight])
+                .stroke(Color.white.opacity(0.14), lineWidth: 1)
         )
     }
 }
 
-// Subcomponent: Clean Profile Navigation Row with Chevron
 struct ProfileMenuRow: View {
     let title: String
     var trailingText: String? = nil
@@ -416,22 +336,22 @@ struct ProfileMenuRow: View {
         Button(action: action) {
             HStack {
                 Text(title)
-                    .font(.rajdhani(16, weight: .bold))
+                    .font(.rajdhani(15.5, weight: .bold))
                     .foregroundColor(.white)
                 
                 Spacer()
                 
                 if let trailing = trailingText {
                     Text(trailing)
-                        .font(.rajdhani(14, weight: .medium))
-                        .foregroundColor(Color(hex: "FF1E27"))
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(Color(hex: "FCA5A5"))
                 }
                 
                 Image(systemName: "chevron.right")
                     .font(.system(size: 13, weight: .bold))
-                    .foregroundColor(Color.gray.opacity(0.7))
+                    .foregroundColor(Color(hex: "D1D5DB"))
             }
-            .padding(.vertical, 8)
+            .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
         .buttonStyle(PlainButtonStyle())
