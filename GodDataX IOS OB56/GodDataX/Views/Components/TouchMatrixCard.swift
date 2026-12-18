@@ -9,13 +9,16 @@ struct TouchMatrixCard: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text("GDX Touch Matrix")
-                            .font(.rajdhani(17, weight: .bold))
+                        Text("GDX Sens")
+                            .font(.goddatax(17, weight: .bold))
                             .foregroundColor(.white)
                         
-                        Text(lang.text(id: "Kalibrasi rasio drag & respons sentuhan", en: "Drag ratio & touch response calibration"))
-                            .font(.system(size: 11.5, weight: .medium))
-                            .foregroundColor(Color(hex: "D1D5DB"))
+                        Text(lang.text(
+                            id: "Mengatur level sensitivitas konfigurasi GodDataX (1–7) dan sinkronisasi frame 120Hz.",
+                            en: "Sets GodDataX configuration sensitivity level (1–7) and 120Hz frame sync."
+                        ))
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundColor(Color(hex: "D1D5DB"))
                     }
                     
                     Spacer()
@@ -31,23 +34,13 @@ struct TouchMatrixCard: View {
                         Divider().background(Color.white.opacity(0.08))
                         
                         CustomLevelSlider(
-                            title: lang.text(id: "GDX Sens 1 (Horizontal X)", en: "GDX Sens 1 (Horizontal X)"),
+                            title: "GDX Sens",
                             level: $engine.sensXLevel,
                             minLevel: 1,
                             maxLevel: 7,
                             isEnabled: engine.isMasterTouchEnabled,
                             onChange: { val in
                                 engine.updateSensXLevel(val)
-                            }
-                        )
-                        
-                        CustomLevelSlider(
-                            title: lang.text(id: "GDX Sens 2 (Vertikal Y)", en: "GDX Sens 2 (Vertical Y)"),
-                            level: $engine.sensYLevel,
-                            minLevel: 1,
-                            maxLevel: 7,
-                            isEnabled: engine.isMasterTouchEnabled,
-                            onChange: { val in
                                 engine.updateSensYLevel(val)
                             }
                         )

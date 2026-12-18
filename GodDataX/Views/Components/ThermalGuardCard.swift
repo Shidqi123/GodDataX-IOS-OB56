@@ -80,7 +80,10 @@ struct ThermalGuardCard: View {
                 
                 CustomToggleRow(
                     title: "Auto Thermal Guard",
-                    subtitle: lang.text(id: "Otomatis pangkas cache saat iPhone memanas", en: "Automatically trims cache when iPhone gets warm"),
+                    subtitle: lang.text(
+                        id: "Otomatis membersihkan cache sementara saat status termal iOS meningkat.",
+                        en: "Automatically clears app temporary cache when iOS thermal state rises."
+                    ),
                     isOn: $engine.isThermalGuardActive
                 )
                 
@@ -121,10 +124,10 @@ struct ThermalGuardCard: View {
                         }
                         
                         Text(isCooldownSuccess
-                             ? lang.text(id: "Pendinginan Selesai", en: "Cooldown Completed")
+                             ? lang.text(id: "Pembersihan Selesai", en: "Cleanup Completed")
                              : (engine.isCoolingInProgress
-                                ? lang.text(id: "Membersihkan Cache & RAM...", en: "Flushing Cache & RAM...")
-                                : lang.text(id: "Dinginkan Sekarang (Flush Cache & RAM)", en: "Cooldown Now (Flush Cache & RAM)")))
+                                ? lang.text(id: "Membersihkan Cache...", en: "Clearing Cache...")
+                                : lang.text(id: "Bersihkan Cache Sekarang", en: "Clear Cache Now")))
                             .font(.rajdhani(15, weight: .bold))
                             .foregroundColor(.white)
                             .padding(.horizontal, 14)

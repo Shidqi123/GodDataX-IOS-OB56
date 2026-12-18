@@ -160,8 +160,7 @@ struct SystemExtraSettingsSheet: View {
     var onDismiss: () -> Void
     
     @AppStorage("feat_screen_smooth_drag") private var proMotionSync = false
-    @AppStorage("feat_cpu_qos") private var cpuPriorityBoost = false
-    @AppStorage("feat_screen_anti_sleep") private var gpuThrottleGuard = false
+    @AppStorage("feat_memory_purge") private var cacheCleanup = false
     @AppStorage("feat_bg_suspend") private var bgTaskSuspend = false
     
     var body: some View {
@@ -169,9 +168,9 @@ struct SystemExtraSettingsSheet: View {
             HStack {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(lang.text(id: "Pengaturan Tambahan Sistem", en: "Additional System Settings"))
-                        .font(.rajdhani(20, weight: .bold))
+                        .font(.goddatax(20, weight: .bold))
                         .foregroundColor(.white)
-                    Text(lang.text(id: "Kontrol Performa & Engine iOS", en: "iOS Performance & Engine Control"))
+                    Text(lang.text(id: "Kontrol Frame & Pembersih iOS", en: "iOS Frame & Cleanup Control"))
                         .font(.system(size: 11.5, weight: .medium))
                         .foregroundColor(Color(hex: "D1D5DB"))
                 }
@@ -180,7 +179,7 @@ struct SystemExtraSettingsSheet: View {
                 
                 Button(action: onDismiss) {
                     Text(lang.text(id: "Tutup", en: "Close"))
-                        .font(.rajdhani(14, weight: .bold))
+                        .font(.goddatax(14, weight: .bold))
                         .foregroundColor(Color(hex: "D1D5DB"))
                         .padding(.horizontal, 12)
                         .frame(minHeight: 36)
@@ -194,8 +193,11 @@ struct SystemExtraSettingsSheet: View {
             
             VStack(spacing: 10) {
                 CustomToggleRow(
-                    title: lang.text(id: "120Hz ProMotion Frame Sync", en: "120Hz ProMotion Frame Sync"),
-                    subtitle: lang.text(id: "Kunci refresh rate digitizer & frame CADisplayLink", en: "Lock digitizer & CADisplayLink frame refresh rate"),
+                    title: lang.text(id: "120Hz Frame Sync", en: "120Hz Frame Sync"),
+                    subtitle: lang.text(
+                        id: "Menjalankan sinkronisasi CADisplayLink untuk menjaga kestabilan refresh frame.",
+                        en: "Runs CADisplayLink synchronization to maintain steady frame refresh."
+                    ),
                     isOn: $proMotionSync,
                     onChange: { val in
                         engine.setScreenSmoothDrag(enabled: val)
@@ -205,22 +207,14 @@ struct SystemExtraSettingsSheet: View {
                 Divider().background(Color.white.opacity(0.08))
                 
                 CustomToggleRow(
-                    title: lang.text(id: "Prioritas Thread CPU Utama", en: "Main CPU Thread Priority"),
-                    subtitle: lang.text(id: "Alokasi thread utama ke User-Interactive QoS", en: "Assign main execution queue to User-Interactive QoS"),
-                    isOn: $cpuPriorityBoost,
+                    title: lang.text(id: "Pembersih Cache & Temp", en: "Temp & Cache Cleanup"),
+                    subtitle: lang.text(
+                        id: "Menghapus cache URLCache dan berkas sementara aplikasi.",
+                        en: "Clears URLCache and temporary app files."
+                    ),
+                    isOn: $cacheCleanup,
                     onChange: { val in
-                        engine.setHighPerformanceQoS(enabled: val)
-                    }
-                )
-                
-                Divider().background(Color.white.opacity(0.08))
-                
-                CustomToggleRow(
-                    title: lang.text(id: "Stabilizer GPU & Anti-Sleep", en: "GPU Guard & Anti-Sleep"),
-                    subtitle: lang.text(id: "Jaga layar tetap aktif agar clock GPU tidak turun", en: "Keep display active to avoid GPU clock throttling"),
-                    isOn: $gpuThrottleGuard,
-                    onChange: { val in
-                        engine.setDisplayAntiSleep(enabled: val)
+                        engine.setMemoryPurge(enabled: val)
                     }
                 )
                 
@@ -228,7 +222,10 @@ struct SystemExtraSettingsSheet: View {
                 
                 CustomToggleRow(
                     title: lang.text(id: "Suspensi Tugas Background", en: "Background Task Suspension"),
-                    subtitle: lang.text(id: "Kurangi beban proses latar di iOS", en: "Throttle background URLSession tasks in iOS"),
+                    subtitle: lang.text(
+                        id: "Menurunkan prioritas antrean URLSession yang berjalan di latar belakang.",
+                        en: "Lowers the priority of background URLSession tasks."
+                    ),
                     isOn: $bgTaskSuspend,
                     onChange: { val in
                         engine.setBackgroundSuspension(enabled: val)

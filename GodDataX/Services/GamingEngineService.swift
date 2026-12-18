@@ -716,14 +716,9 @@ class GamingEngineService: ObservableObject {
     
     private func recalculateActiveCount() {
         var count = 0
-        if UserDefaults.standard.bool(forKey: "feat_screen_anti_sleep") { count += 1 }
         if UserDefaults.standard.bool(forKey: "feat_screen_smooth_drag") { count += 1 }
         if UserDefaults.standard.bool(forKey: "feat_touch_sampling_boost") { count += 1 }
-        if UserDefaults.standard.bool(forKey: "feat_cpu_qos") { count += 1 }
         if UserDefaults.standard.bool(forKey: "feat_memory_purge") { count += 1 }
-        if UserDefaults.standard.bool(forKey: "feat_network_qos") { count += 1 }
-        if UserDefaults.standard.bool(forKey: "feat_dns_optimize") { count += 1 }
-        if UserDefaults.standard.bool(forKey: "feat_audio_latency") { count += 1 }
         if UserDefaults.standard.bool(forKey: "feat_bg_suspend") { count += 1 }
         if isMasterTouchEnabled { count += 1 }
         if isThermalGuardActive { count += 1 }
