@@ -9,11 +9,11 @@ struct TouchMatrixCard: View {
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .center) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(lang.text(id: "GDX Touch Matrix (Sumbu X & Y)", en: "GDX Touch Matrix (X & Y Axis)"))
+                        Text("GDX Touch Matrix")
                             .font(.rajdhani(17, weight: .bold))
                             .foregroundColor(.white)
                         
-                        Text(lang.text(id: "Kalibrasi rasio drag shot UITouch real-time", en: "Real-time UITouch drag shot calibration"))
+                        Text(lang.text(id: "Kalibrasi rasio drag & respons sentuhan", en: "Drag ratio & touch response calibration"))
                             .font(.system(size: 11.5, weight: .medium))
                             .foregroundColor(Color(hex: "D1D5DB"))
                     }

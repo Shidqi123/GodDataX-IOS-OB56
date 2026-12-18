@@ -109,8 +109,8 @@ struct ContentView: View {
                                 selectedTab = newIndex
                             }
                         )
-                        .padding(.horizontal, 24)
-                        .padding(.bottom, 10)
+                        .padding(.horizontal, 28)
+                        .padding(.bottom, 8)
                     }
                     .blur(radius: modal.isAnyModalActive ? 5 : 0)
                     .allowsHitTesting(!modal.isAnyModalActive)
@@ -132,7 +132,7 @@ struct ContentView: View {
             
             if let game = modal.selectedGame {
                 VStack(spacing: 0) {
-                    Color.clear
+                    Color.black.opacity(0.001)
                         .contentShape(Rectangle())
                         .onTapGesture {
                             modal.dismissAll()
@@ -148,7 +148,7 @@ struct ContentView: View {
             
             if modal.showingLanguageSheet {
                 VStack(spacing: 0) {
-                    Color.clear
+                    Color.black.opacity(0.001)
                         .contentShape(Rectangle())
                         .onTapGesture {
                             modal.dismissAll()
@@ -164,7 +164,7 @@ struct ContentView: View {
             
             if modal.showingSystemSettingsSheet {
                 VStack(spacing: 0) {
-                    Color.clear
+                    Color.black.opacity(0.001)
                         .contentShape(Rectangle())
                         .onTapGesture {
                             modal.dismissAll()
@@ -180,7 +180,7 @@ struct ContentView: View {
             
             if let notice = modal.activeNotice {
                 VStack(spacing: 0) {
-                    Color.clear
+                    Color.black.opacity(0.001)
                         .contentShape(Rectangle())
                         .onTapGesture {
                             modal.dismissAll()

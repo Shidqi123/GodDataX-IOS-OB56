@@ -50,16 +50,12 @@ struct LobbyHeroCard: View {
                         .foregroundColor(Color(hex: "FCA5A5"))
                         .kerning(1.1)
                     
-                    Text("IOS PANEL")
+                    Text("IOS GDX")
                         .font(.goddatax(27, weight: .bold))
                         .foregroundColor(.white)
-                    
-                    Text("\(AppConfig.targetOBVersion) | iOS \(UIDevice.current.systemVersion)")
-                        .font(.condensed(12))
-                        .foregroundColor(Color(hex: "B8BEC9"))
                 }
                 
-                // Clean 2-column live IPA statistics strip (no Energy, no Game Space)
+                // Clean 2-column live IPA statistics strip (soft translucent surface, not pitch-black)
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(lang.text(id: "Sesi IPA Aktif", en: "Active IPA Session"))
@@ -75,7 +71,7 @@ struct LobbyHeroCard: View {
                     .padding(.vertical, 9)
                     .background(
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(Color(hex: "1A1C21").opacity(0.92))
+                            .fill(Color.white.opacity(0.06))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                                     .stroke(Color.white.opacity(0.08), lineWidth: 1)
@@ -87,22 +83,16 @@ struct LobbyHeroCard: View {
                             .font(.goddatax(11, weight: .medium))
                             .foregroundColor(Color(hex: "D1D5DB"))
                         
-                        HStack(alignment: .lastTextBaseline, spacing: 6) {
-                            Text(totalCombinedPlaytime())
-                                .font(.goddatax(20, weight: .bold))
-                                .foregroundColor(.white)
-                            
-                            Text("\(engine.totalCombinedPlayCount())x")
-                                .font(.goddatax(12, weight: .bold))
-                                .foregroundColor(Color(hex: "FCA5A5"))
-                        }
+                        Text(totalCombinedPlaytime())
+                            .font(.goddatax(20, weight: .bold))
+                            .foregroundColor(.white)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(.horizontal, 12)
                     .padding(.vertical, 9)
                     .background(
                         RoundedRectangle(cornerRadius: 12, style: .continuous)
-                            .fill(Color(hex: "1A1C21").opacity(0.92))
+                            .fill(Color.white.opacity(0.06))
                             .overlay(
                                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                                     .stroke(Color.white.opacity(0.08), lineWidth: 1)
@@ -518,7 +508,7 @@ struct GameCompactRow: View {
                             .font(.system(size: 11, weight: .semibold))
                             .foregroundColor(Color(hex: "B8BEC9"))
                         
-                        Text("\(engine.formattedGamePlaytime(for: bundleId))  |  \(engine.playCount(for: bundleId))x Main")
+                        Text(engine.formattedGamePlaytime(for: bundleId))
                             .font(.condensed(12.5))
                             .foregroundColor(Color(hex: "D1D5DB"))
                     }
@@ -589,6 +579,7 @@ struct GameLaunchSheet: View {
     @State private var selectedMode: String = "Competitive"
     @State private var slideOffset: CGFloat = 0
     @State private var isLaunching = false
+    @State private var sheetDragY: CGFloat = 0
     
     var body: some View {
         VStack(spacing: 0) {
@@ -643,44 +634,52 @@ struct GameLaunchSheet: View {
                                 .foregroundColor(Color(hex: "D1D5DB"))
                                 .lineLimit(1)
                             
-                            HStack(spacing: 6) {
-                                HStack(spacing: 4) {
-                                    Image(systemName: "clock")
-                                        .font(.system(size: 10, weight: .semibold))
-                                    Text(engine.formattedGamePlaytime(for: game.bundleId))
-                                        .font(.condensed(11.5))
-                                }
-                                .foregroundColor(.white)
-                                .padding(.horizontal, 7)
-                                .padding(.vertical, 3)
-                                .background(
-                                    RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                        .fill(Color(hex: "1A1C21").opacity(0.9))
-                                )
-                                
-                                Text("\(engine.playCount(for: game.bundleId))x Main")
-                                    .font(.goddatax(11, weight: .bold))
-                                    .foregroundColor(Color(hex: "FCA5A5"))
-                                    .padding(.horizontal, 7)
-                                    .padding(.vertical, 3)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 6, style: .continuous)
-                                            .fill(Color(hex: "D91B24").opacity(0.20))
-                                    )
+                            HStack(spacing: 4) {
+                                Image(systemName: "clock")
+                                    .font(.system(size: 10, weight: .semibold))
+                                Text(engine.formattedGamePlaytime(for: game.bundleId))
+                                    .font(.condensed(11.5))
                             }
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 7)
+                            .padding(.vertical, 3)
+                            .background(
+                                RoundedRectangle(cornerRadius: 6, style: .continuous)
+                                    .fill(Color(hex: "1A1C21").opacity(0.9))
+                            )
                         }
                         
                         Spacer()
                         
-                        Text(AppConfig.targetOBVersion)
-                            .font(.goddatax(12, weight: .bold))
-                            .foregroundColor(Color(hex: "FCA5A5"))
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 4)
-                            .background(
-                                RoundedRectangle(cornerRadius: 7, style: .continuous)
-                                    .fill(Color(hex: "1A1C21").opacity(0.9))
-                            )
+                        VStack(alignment: .trailing, spacing: 4) {
+                            let ver = iconManager.getVersion(for: game.bundleId)
+                            let relCode = iconManager.getReleaseCode(for: game.bundleId)
+                            if !ver.isEmpty {
+                                Text(ver)
+                                    .font(.goddatax(12, weight: .bold))
+                                    .foregroundColor(Color(hex: "FCA5A5"))
+                            }
+                            if !relCode.isEmpty {
+                                Text(relCode)
+                                    .font(.condensed(10.5))
+                                    .foregroundColor(Color(hex: "B8BEC9"))
+                            }
+                            
+                            Button(action: onClose) {
+                                ZStack {
+                                    RoundedRectangle(cornerRadius: 7, style: .continuous)
+                                        .fill(Color(hex: "1A1C21").opacity(0.85))
+                                        .frame(width: 30, height: 30)
+                                    Image(systemName: "xmark")
+                                        .font(.system(size: 11, weight: .bold))
+                                        .foregroundColor(Color(hex: "D1D5DB"))
+                                }
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(PlainButtonStyle())
+                            .accessibilityLabel("Tutup")
+                        }
                     }
                     .padding(.horizontal, 18)
                 }
@@ -783,6 +782,24 @@ struct GameLaunchSheet: View {
         .overlay(
             RoundedCornerShape(radius: 26, corners: [.topLeft, .topRight])
                 .stroke(Color.white.opacity(0.14), lineWidth: 1)
+        )
+        .offset(y: max(0, sheetDragY))
+        .gesture(
+            DragGesture(minimumDistance: 12)
+                .onChanged { val in
+                    if val.translation.height > 0 {
+                        sheetDragY = val.translation.height
+                    }
+                }
+                .onEnded { val in
+                    if val.translation.height > 70 {
+                        onClose()
+                    } else {
+                        withAnimation(.spring(response: 0.30, dampingFraction: 0.80)) {
+                            sheetDragY = 0
+                        }
+                    }
+                }
         )
         .onAppear {
             selectedMode = engine.activeGameMode

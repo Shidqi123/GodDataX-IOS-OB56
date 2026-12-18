@@ -80,11 +80,11 @@ struct LiquidGlassSegmentedNavBar: View {
     @State private var specularBoost: Double = 0.0
     @State private var dragTranslationX: CGFloat? = nil
     
-    private var tabs: [(index: Int, icon: String, title: String)] {
+    private var tabs: [(index: Int, icon: String, selectedIcon: String, title: String)] {
         [
-            (0, "gamecontroller", "Game"),
-            (1, "info.circle", "Info"),
-            (2, "slider.horizontal.3", lang.text(id: "Fitur", en: "Features"))
+            (0, "gamecontroller", "gamecontroller.fill", "Game"),
+            (1, "info.circle", "info.circle.fill", "Info"),
+            (2, "slider.horizontal.3", "slider.horizontal.3", lang.text(id: "Fitur", en: "Features"))
         ]
     }
     
@@ -102,31 +102,31 @@ struct LiquidGlassSegmentedNavBar: View {
             }()
             
             ZStack(alignment: .leading) {
-                // Single persistent Liquid Glass refractive lens pill (never recreated across tab changes)
+                // Single persistent iOS Liquid Glass refractive lens pill (52pt height, native iPhone tab proportions)
                 ZStack {
                     LiquidGlassBlurView(style: .systemChromeMaterialDark)
-                        .opacity(0.65)
+                        .opacity(0.70)
                     
                     LinearGradient(
                         colors: [
-                            Color.white.opacity(0.30 + specularBoost * 0.14),
-                            Color.white.opacity(0.10),
-                            Color.white.opacity(0.22 + specularBoost * 0.10)
+                            Color.white.opacity(0.32 + specularBoost * 0.16),
+                            Color.white.opacity(0.11),
+                            Color.white.opacity(0.24 + specularBoost * 0.12)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     )
                 }
-                .frame(width: pillWidth, height: 38)
+                .frame(width: pillWidth, height: 52)
                 .clipShape(Capsule())
                 .overlay(
                     Capsule()
                         .stroke(
                             LinearGradient(
                                 colors: [
-                                    Color.white.opacity(0.68 + specularBoost * 0.22),
-                                    Color.white.opacity(0.16),
-                                    Color.white.opacity(0.42 + specularBoost * 0.15)
+                                    Color.white.opacity(0.74 + specularBoost * 0.22),
+                                    Color.white.opacity(0.18),
+                                    Color.white.opacity(0.46 + specularBoost * 0.15)
                                 ],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
@@ -134,28 +134,28 @@ struct LiquidGlassSegmentedNavBar: View {
                             lineWidth: 1.15
                         )
                 )
-                .shadow(color: Color.black.opacity(0.28), radius: 8, x: 0, y: 3)
+                .shadow(color: Color.black.opacity(0.28), radius: 10, x: 0, y: 4)
                 .scaleEffect(x: dropletStretchX, y: dropletStretchY)
                 .offset(x: inset + currentOffset)
                 .allowsHitTesting(false)
                 
-                // Tab Labels & Icons Row
+                // Native iPhone Vertical Icon-Above-Label Tab Items
                 HStack(spacing: 0) {
                     ForEach(tabs, id: \.index) { item in
                         let isSelected = selectedTab == item.index
                         Button(action: { triggerTabSwitch(to: item.index) }) {
-                            HStack(spacing: 6) {
-                                Image(systemName: item.icon)
-                                    .font(.system(size: 13.5, weight: isSelected ? .bold : .medium))
-                                    .foregroundColor(isSelected ? .white : Color(hex: "D1D5DB"))
+                            VStack(spacing: 3) {
+                                Image(systemName: isSelected ? item.selectedIcon : item.icon)
+                                    .font(.system(size: 18.5, weight: isSelected ? .semibold : .regular))
+                                    .foregroundColor(isSelected ? .white : Color(hex: "D1D5DB").opacity(0.82))
                                 
                                 Text(item.title)
-                                    .font(.rajdhani(14.5, weight: .bold))
-                                    .foregroundColor(isSelected ? .white : Color(hex: "D1D5DB"))
+                                    .font(.goddatax(10.5, weight: isSelected ? .bold : .medium))
+                                    .foregroundColor(isSelected ? .white : Color(hex: "D1D5DB").opacity(0.82))
                             }
-                            .scaleEffect(isSelected ? 1.04 : 1.0)
+                            .scaleEffect(isSelected ? 1.05 : 0.98)
                             .animation(.spring(response: 0.30, dampingFraction: 0.72), value: isSelected)
-                            .frame(width: pillWidth, height: 48)
+                            .frame(width: pillWidth, height: 62)
                             .contentShape(Rectangle())
                         }
                         .buttonStyle(PlainButtonStyle())
@@ -164,16 +164,16 @@ struct LiquidGlassSegmentedNavBar: View {
                 }
                 .padding(.horizontal, inset)
             }
-            .frame(width: geo.size.width, height: 48)
+            .frame(width: geo.size.width, height: 62)
             .gesture(
-                DragGesture(minimumDistance: 10)
+                DragGesture(minimumDistance: 8)
                     .onChanged { value in
                         guard !UIAccessibility.isReduceMotionEnabled else { return }
-                        withAnimation(.interactiveSpring(response: 0.20, dampingFraction: 0.82)) {
+                        withAnimation(.interactiveSpring(response: 0.18, dampingFraction: 0.80)) {
                             dragTranslationX = value.translation.width
-                            dropletStretchX = 1.07
-                            dropletStretchY = 0.94
-                            specularBoost = 0.8
+                            dropletStretchX = 1.08
+                            dropletStretchY = 0.93
+                            specularBoost = 0.85
                         }
                     }
                     .onEnded { value in
@@ -184,15 +184,15 @@ struct LiquidGlassSegmentedNavBar: View {
                     }
             )
         }
-        .frame(height: 48)
+        .frame(height: 62)
         .background(
             ZStack {
                 LiquidGlassBlurView(style: .systemUltraThinMaterialDark)
                 LinearGradient(
                     colors: [
-                        Color.white.opacity(0.16),
-                        Color.white.opacity(0.05),
-                        Color.white.opacity(0.11)
+                        Color.white.opacity(0.18),
+                        Color.white.opacity(0.06),
+                        Color.white.opacity(0.12)
                     ],
                     startPoint: .topLeading,
                     endPoint: .bottomTrailing
@@ -205,17 +205,17 @@ struct LiquidGlassSegmentedNavBar: View {
                 .stroke(
                     LinearGradient(
                         colors: [
-                            Color.white.opacity(0.45),
-                            Color.white.opacity(0.12),
-                            Color.white.opacity(0.28)
+                            Color.white.opacity(0.48),
+                            Color.white.opacity(0.14),
+                            Color.white.opacity(0.30)
                         ],
                         startPoint: .topLeading,
                         endPoint: .bottomTrailing
                     ),
-                    lineWidth: 1
+                    lineWidth: 1.05
                 )
         )
-        .shadow(color: Color.black.opacity(0.28), radius: 16, x: 0, y: 7)
+        .shadow(color: Color.black.opacity(0.32), radius: 20, x: 0, y: 10)
     }
     
     private func triggerTabSwitch(to index: Int, forceSpringSettle: Bool = false) {

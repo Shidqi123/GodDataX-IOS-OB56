@@ -8,13 +8,16 @@ class FreeFireIconManager: ObservableObject {
     @Published var ffMaxImage: UIImage?
     @Published var ffIconURL: URL?
     @Published var ffMaxIconURL: URL?
+    @Published var ffVersion: String = UserDefaults.standard.string(forKey: "cached_ff_app_version") ?? ""
+    @Published var ffMaxVersion: String = UserDefaults.standard.string(forKey: "cached_ffmax_app_version") ?? ""
+    @Published var ffReleaseCode: String = UserDefaults.standard.string(forKey: "cached_ff_release_code") ?? ""
+    @Published var ffMaxReleaseCode: String = UserDefaults.standard.string(forKey: "cached_ffmax_release_code") ?? ""
     @Published var isLoading: Bool = false
     
     private let ffCacheKey = "cached_ff_icon_url_v2"
     private let ffMaxCacheKey = "cached_ff_max_icon_url_v2"
     
     init() {
-        // 1. Immediately load bundled high-res OB55 assets so there is zero delay
         if let ffBundled = UIImage(named: "FFLogo") {
             self.ffImage = ffBundled
         }
@@ -22,7 +25,6 @@ class FreeFireIconManager: ObservableObject {
             self.ffMaxImage = ffMaxBundled
         }
         
-        // 2. Load cached URLs if any
         if let ffSaved = UserDefaults.standard.string(forKey: ffCacheKey), let url = URL(string: ffSaved) {
             self.ffIconURL = url
             downloadImage(from: url) { [weak self] img in
@@ -40,7 +42,6 @@ class FreeFireIconManager: ObservableObject {
             }
         }
         
-        // 3. Fetch real-time live artwork from App Store
         fetchLatestIcons()
     }
     
@@ -52,43 +53,73 @@ class FreeFireIconManager: ObservableObject {
         }
     }
     
+    func getVersion(for bundleId: String) -> String {
+        if bundleId.contains("max") {
+            return ffMaxVersion
+        } else {
+            return ffVersion
+        }
+    }
+    
+    func getReleaseCode(for bundleId: String) -> String {
+        if bundleId.contains("max") {
+            return ffMaxReleaseCode
+        } else {
+            return ffReleaseCode
+        }
+    }
+    
     func fetchLatestIcons() {
         isLoading = true
         
-        // 1. Free Fire Standard
-        fetchAppStoreArtwork(urlString: AppConfig.ffLookupURL) { [weak self] artworkURL in
-            guard let self = self, let artworkURL = artworkURL else { return }
+        fetchAppStoreMetadata(urlString: AppConfig.ffLookupURL) { [weak self] artworkURL, version, releaseCode in
+            guard let self = self else { return }
             DispatchQueue.main.async {
-                self.ffIconURL = artworkURL
-                UserDefaults.standard.set(artworkURL.absoluteString, forKey: self.ffCacheKey)
-            }
-            self.downloadImage(from: artworkURL) { img in
-                guard let img = img else { return }
-                DispatchQueue.main.async {
-                    self.ffImage = img
+                if let version = version, !version.isEmpty {
+                    self.ffVersion = version
+                    UserDefaults.standard.set(version, forKey: "cached_ff_app_version")
+                }
+                if let releaseCode = releaseCode, !releaseCode.isEmpty {
+                    self.ffReleaseCode = releaseCode
+                    UserDefaults.standard.set(releaseCode, forKey: "cached_ff_release_code")
+                }
+                if let artworkURL = artworkURL {
+                    self.ffIconURL = artworkURL
+                    UserDefaults.standard.set(artworkURL.absoluteString, forKey: self.ffCacheKey)
+                    self.downloadImage(from: artworkURL) { img in
+                        guard let img = img else { return }
+                        DispatchQueue.main.async { self.ffImage = img }
+                    }
                 }
             }
         }
         
-        // 2. Free Fire MAX
-        fetchAppStoreArtwork(urlString: AppConfig.ffMaxLookupURL) { [weak self] artworkURL in
-            guard let self = self, let artworkURL = artworkURL else { return }
+        fetchAppStoreMetadata(urlString: AppConfig.ffMaxLookupURL) { [weak self] artworkURL, version, releaseCode in
+            guard let self = self else { return }
             DispatchQueue.main.async {
-                self.ffMaxIconURL = artworkURL
-                UserDefaults.standard.set(artworkURL.absoluteString, forKey: self.ffMaxCacheKey)
-            }
-            self.downloadImage(from: artworkURL) { img in
-                guard let img = img else { return }
-                DispatchQueue.main.async {
-                    self.ffMaxImage = img
+                if let version = version, !version.isEmpty {
+                    self.ffMaxVersion = version
+                    UserDefaults.standard.set(version, forKey: "cached_ffmax_app_version")
+                }
+                if let releaseCode = releaseCode, !releaseCode.isEmpty {
+                    self.ffMaxReleaseCode = releaseCode
+                    UserDefaults.standard.set(releaseCode, forKey: "cached_ffmax_release_code")
+                }
+                if let artworkURL = artworkURL {
+                    self.ffMaxIconURL = artworkURL
+                    UserDefaults.standard.set(artworkURL.absoluteString, forKey: self.ffMaxCacheKey)
+                    self.downloadImage(from: artworkURL) { img in
+                        guard let img = img else { return }
+                        DispatchQueue.main.async { self.ffMaxImage = img }
+                    }
                 }
             }
         }
     }
     
-    private func fetchAppStoreArtwork(urlString: String, completion: @escaping (URL?) -> Void) {
+    private func fetchAppStoreMetadata(urlString: String, completion: @escaping (URL?, String?, String?) -> Void) {
         guard let url = URL(string: urlString) else {
-            completion(nil)
+            completion(nil, nil, nil)
             return
         }
         
@@ -98,7 +129,7 @@ class FreeFireIconManager: ObservableObject {
         
         URLSession.shared.dataTask(with: request) { data, _, error in
             guard let data = data, error == nil else {
-                completion(nil)
+                completion(nil, nil, nil)
                 return
             }
             
@@ -107,20 +138,27 @@ class FreeFireIconManager: ObservableObject {
                    let results = json["results"] as? [[String: Any]],
                    let firstItem = results.first {
                     
-                    if let artwork512 = firstItem["artworkUrl512"] as? String,
-                       let resultURL = URL(string: artwork512) {
-                        completion(resultURL)
-                        return
-                    } else if let artwork100 = firstItem["artworkUrl100"] as? String,
-                              let resultURL = URL(string: artwork100) {
-                        completion(resultURL)
-                        return
+                    let ver = firstItem["version"] as? String
+                    var relCode: String? = nil
+                    if let relDate = firstItem["currentVersionReleaseDate"] as? String {
+                        let digits = relDate.prefix(10).replacingOccurrences(of: "-", with: "")
+                        if digits.count == 8 { relCode = digits }
                     }
+                    
+                    var artURL: URL? = nil
+                    if let artwork512 = firstItem["artworkUrl512"] as? String {
+                        artURL = URL(string: artwork512)
+                    } else if let artwork100 = firstItem["artworkUrl100"] as? String {
+                        artURL = URL(string: artwork100)
+                    }
+                    
+                    completion(artURL, ver, relCode)
+                    return
                 }
             } catch {
                 print("JSON parsing error: \(error.localizedDescription)")
             }
-            completion(nil)
+            completion(nil, nil, nil)
         }.resume()
     }
     

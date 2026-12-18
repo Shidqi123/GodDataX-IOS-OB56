@@ -28,19 +28,32 @@ struct StatusProfileView: View {
                     
                     Spacer()
                     
-                    Text("iOS \(currentIOSVersion)")
-                        .font(.goddatax(12, weight: .bold))
-                        .foregroundColor(Color(hex: "4ADE80"))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 6)
-                        .background(
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(Color(hex: "24272D"))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                        .stroke(Color.white.opacity(0.10), lineWidth: 1)
-                                )
-                        )
+                    HStack(spacing: 7) {
+                        Text("ID")
+                            .font(.goddatax(10.5, weight: .bold))
+                            .foregroundColor(Color(hex: "FCA5A5"))
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 3)
+                            .background(
+                                RoundedRectangle(cornerRadius: 5, style: .continuous)
+                                    .fill(Color(hex: "D91B24").opacity(0.24))
+                            )
+                        
+                        Text(authService.deviceUserId)
+                            .font(.goddatax(12.5, weight: .bold))
+                            .foregroundColor(.white)
+                            .lineLimit(1)
+                    }
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background(
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(Color(hex: "24272D"))
+                            .overlay(
+                                RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                    .stroke(Color.white.opacity(0.10), lineWidth: 1)
+                            )
+                    )
                 }
                 .padding(.horizontal, 20)
                 .padding(.top, 10)
