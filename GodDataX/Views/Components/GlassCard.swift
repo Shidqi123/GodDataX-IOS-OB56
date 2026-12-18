@@ -39,47 +39,21 @@ struct GlassCard<Content: View>: View {
 
 struct TopUserProfileHeader: View {
     @ObservedObject var authService = AuthService.shared
-    @ObservedObject var lang = LanguageManager.shared
-    @State private var countdownString: String = AuthService.getOB56CountdownString()
-    private let timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
     
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: 12) {
             Image("logo")
                 .resizable()
                 .interpolation(.high)
                 .scaledToFit()
-                .padding(5)
-                .frame(width: 58, height: 58)
-                .background(Color(hex: "24272D"))
-                .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .overlay(
-                    RoundedRectangle(cornerRadius: 14, style: .continuous)
-                        .stroke(Color.white.opacity(0.16), lineWidth: 1)
-                )
+                .frame(width: 56, height: 56)
             
-            VStack(alignment: .leading, spacing: 3) {
-                Text(authService.deviceUserId)
-                    .font(.rajdhani(22, weight: .bold))
-                    .foregroundColor(.white)
-                    .lineLimit(1)
-                
-                Text(lang.text(
-                    id: "Aktif s/d \(AppConfig.targetOBVersion) (\(countdownString))",
-                    en: "Active until \(AppConfig.targetOBVersion) (\(countdownString))"
-                ))
-                .font(.system(size: 12.5, weight: .medium))
+            Text(authService.deviceUserId)
+                .font(.rajdhani(23, weight: .bold))
                 .foregroundColor(.white)
                 .lineLimit(1)
-            }
             
             Spacer(minLength: 0)
-        }
-        .onAppear {
-            countdownString = authService.getLiveCountdownString(dayLabel: lang.text(id: "Hari", en: "Days"))
-        }
-        .onReceive(timer) { _ in
-            countdownString = authService.getLiveCountdownString(dayLabel: lang.text(id: "Hari", en: "Days"))
         }
     }
 }

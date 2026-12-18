@@ -44,20 +44,6 @@ struct IPAUsageStatsCard: View {
                         .foregroundColor(.white)
                     
                     Spacer()
-                    
-                    Text("\(AppConfig.targetOBVersion) v\(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "2.3.4")")
-                        .font(.rajdhani(11.5, weight: .bold))
-                        .foregroundColor(Color(hex: "D1D5DB"))
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 3)
-                        .background(
-                            RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                .fill(Color(hex: "1A1C21"))
-                                .overlay(
-                                    RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                        .stroke(Color.white.opacity(0.10), lineWidth: 1)
-                                )
-                        )
                 }
                 
                 HStack(spacing: 10) {
@@ -109,30 +95,6 @@ struct IPAUsageStatsCard: View {
                             )
                     )
                 }
-                
-                HStack {
-                    Text(lang.text(
-                        id: "Modul Optimasi Aktif: \(engine.activeOptimizationsCount) / 11",
-                        en: "Active Optimizations: \(engine.activeOptimizationsCount) / 11"
-                    ))
-                    .font(.system(size: 11.5, weight: .medium))
-                    .foregroundColor(.white)
-                    
-                    Spacer()
-                    
-                    Text(lang.text(
-                        id: "Profil: \(engine.activeGameMode)",
-                        en: "Profile: \(engine.activeGameMode)"
-                    ))
-                    .font(.rajdhani(13.5, weight: .bold))
-                    .foregroundColor(Color(hex: "FCA5A5"))
-                }
-                .padding(.horizontal, 12)
-                .padding(.vertical, 9)
-                .background(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous)
-                        .fill(Color(hex: "1A1C21"))
-                )
             }
         }
         .onAppear {
@@ -185,56 +147,10 @@ struct MainDashboardView: View {
                     
                     // 2. Pilih Game Section (with real-time Free Fire artwork banner background)
                     VStack(alignment: .leading, spacing: 10) {
-                        HStack {
-                            Text(lang.text(id: "Pilih Game", en: "Select Game"))
-                                .font(.rajdhani(16, weight: .bold))
-                                .foregroundColor(.white)
-                            
-                            Spacer()
-                            
-                            HStack(spacing: 8) {
-                                Button(action: { isAddIPAPresented = true }) {
-                                    HStack(spacing: 5) {
-                                        Image(systemName: "plus")
-                                            .font(.system(size: 11.5, weight: .bold))
-                                        Text(lang.text(id: "Tambah IPA", en: "Add IPA"))
-                                            .font(.system(size: 11.5, weight: .semibold))
-                                    }
-                                    .foregroundColor(.white)
-                                    .padding(.horizontal, 11)
-                                    .padding(.vertical, 8)
-                                    .frame(minHeight: 44)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                            .fill(Color(hex: "D91B24"))
-                                    )
-                                }
-                                .buttonStyle(PlainButtonStyle())
-                                
-                                Button(action: refreshGames) {
-                                    HStack(spacing: 6) {
-                                        Image(systemName: "arrow.clockwise")
-                                            .font(.system(size: 11.5, weight: .semibold))
-                                        Text(lang.text(id: "Pindai Ulang", en: "Rescan"))
-                                            .font(.system(size: 11.5, weight: .medium))
-                                    }
-                                    .foregroundColor(Color(hex: "D1D5DB"))
-                                    .padding(.horizontal, 12)
-                                    .padding(.vertical, 8)
-                                    .frame(minHeight: 44)
-                                    .background(
-                                        RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                            .fill(Color(hex: "2A2D34"))
-                                            .overlay(
-                                                RoundedRectangle(cornerRadius: 8, style: .continuous)
-                                                    .stroke(Color.white.opacity(0.10), lineWidth: 1)
-                                            )
-                                    )
-                                }
-                                .buttonStyle(PlainButtonStyle())
-                            }
-                        }
-                        .padding(.horizontal, 20)
+                        Text(lang.text(id: "Pilih Game", en: "Select Game"))
+                            .font(.rajdhani(16, weight: .bold))
+                            .foregroundColor(.white)
+                            .padding(.horizontal, 20)
                         
                         ForEach(installedGames) { game in
                             GameCompactRow(
@@ -364,8 +280,12 @@ struct MainDashboardView: View {
             }
             
             if let game = selectedGame {
-                VStack {
-                    Spacer()
+                VStack(spacing: 0) {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            dismissAllModals()
+                        }
                     GameLaunchSheet(game: game) {
                         dismissAllModals()
                     }
@@ -375,8 +295,12 @@ struct MainDashboardView: View {
             }
             
             if let notice = activeNotice {
-                VStack {
-                    Spacer()
+                VStack(spacing: 0) {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            dismissAllModals()
+                        }
                     BottomNoticeCard(
                         title: notice.title,
                         message: notice.message
@@ -623,78 +547,74 @@ struct GameLaunchSheet: View {
     
     var body: some View {
         VStack(spacing: 16) {
-            // Top Game Header Banner with prominent Free Fire Artwork Background (NOT plain!)
-            ZStack(alignment: .leading) {
-                Color(hex: "1A1C21")
+            // Top Game Header Banner with compact height (NOT tall!) and Free Fire Artwork Background
+            HStack(spacing: 13) {
+                // Squircle Game Artwork (NO round circle)
+                Image(uiImage: iconManager.getImage(for: game.bundleId))
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 50, height: 50)
+                    .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .stroke(Color.white.opacity(0.24), lineWidth: 1.2)
+                    )
+                    .shadow(color: Color.black.opacity(0.45), radius: 5, y: 2)
                 
-                GeometryReader { geo in
-                    ZStack {
-                        Image(uiImage: iconManager.getImage(for: game.bundleId))
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: geo.size.width, height: geo.size.height)
-                            .clipped()
-                            .opacity(0.46)
-                        
-                        LinearGradient(
-                            stops: [
-                                .init(color: Color(hex: "1A1C21").opacity(0.86), location: 0.0),
-                                .init(color: Color(hex: "1A1C21").opacity(0.58), location: 0.55),
-                                .init(color: Color(hex: "1A1C21").opacity(0.78), location: 1.0)
-                            ],
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        )
-                    }
+                // Game Name + Bundle ID + Playtime
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(game.title)
+                        .font(.rajdhani(18, weight: .bold))
+                        .foregroundColor(.white)
+                    
+                    Text(game.bundleId)
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(Color(hex: "D1D5DB"))
+                        .lineLimit(1)
+                    
+                    Text(lang.text(
+                        id: "Durasi main: \(engine.formattedGamePlaytime(for: game.bundleId))",
+                        en: "Playtime: \(engine.formattedGamePlaytime(for: game.bundleId))"
+                    ))
+                    .font(.rajdhani(12.5, weight: .bold))
+                    .foregroundColor(.white)
                 }
                 
-                HStack(spacing: 13) {
-                    // Squircle Game Artwork (NO round circle)
+                Spacer()
+                
+                VStack(alignment: .trailing, spacing: 2) {
+                    Text(lang.text(id: "Profil Aktif", en: "Active Mode"))
+                        .font(.system(size: 11, weight: .medium))
+                        .foregroundColor(Color(hex: "D1D5DB"))
+                    Text(selectedMode)
+                        .font(.rajdhani(15, weight: .bold))
+                        .foregroundColor(Color(hex: "FCA5A5"))
+                }
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(height: 84)
+            .background(
+                ZStack {
+                    Color(hex: "1A1C21")
+                    
                     Image(uiImage: iconManager.getImage(for: game.bundleId))
                         .resizable()
                         .scaledToFill()
-                        .frame(width: 50, height: 50)
-                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                                .stroke(Color.white.opacity(0.24), lineWidth: 1.2)
-                        )
-                        .shadow(color: Color.black.opacity(0.45), radius: 5, y: 2)
+                        .opacity(0.44)
                     
-                    // Game Name + Bundle ID + Playtime (NO bullets/dots)
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(game.title)
-                            .font(.rajdhani(18, weight: .bold))
-                            .foregroundColor(.white)
-                        
-                        Text(game.bundleId)
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundColor(Color(hex: "D1D5DB"))
-                            .lineLimit(1)
-                        
-                        Text(lang.text(
-                            id: "Durasi main: \(engine.formattedGamePlaytime(for: game.bundleId))",
-                            en: "Playtime: \(engine.formattedGamePlaytime(for: game.bundleId))"
-                        ))
-                        .font(.rajdhani(12.5, weight: .bold))
-                        .foregroundColor(.white)
-                    }
-                    
-                    Spacer()
-                    
-                    VStack(alignment: .trailing, spacing: 2) {
-                        Text(lang.text(id: "Profil Aktif", en: "Active Mode"))
-                            .font(.system(size: 11, weight: .medium))
-                            .foregroundColor(Color(hex: "D1D5DB"))
-                        Text(selectedMode)
-                            .font(.rajdhani(15, weight: .bold))
-                            .foregroundColor(Color(hex: "FCA5A5"))
-                    }
+                    LinearGradient(
+                        stops: [
+                            .init(color: Color(hex: "1A1C21").opacity(0.86), location: 0.0),
+                            .init(color: Color(hex: "1A1C21").opacity(0.58), location: 0.55),
+                            .init(color: Color(hex: "1A1C21").opacity(0.78), location: 1.0)
+                        ],
+                        startPoint: .leading,
+                        endPoint: .trailing
+                    )
                 }
-                .padding(.horizontal, 14)
-                .padding(.vertical, 12)
-            }
-            .frame(minHeight: 88)
+                .clipped()
+            )
             .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             .overlay(
                 RoundedRectangle(cornerRadius: 18, style: .continuous)

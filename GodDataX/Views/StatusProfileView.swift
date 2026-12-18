@@ -14,6 +14,8 @@ struct StatusProfileView: View {
     
     @State private var activeNotice: NoticeData? = nil
     @State private var showingLanguageSheet = false
+    @State private var showingARM64Sheet = false
+    @State private var currentIOSVersion: String = UIDevice.current.systemVersion
     
     init(isModalActive: Binding<Bool> = .constant(false)) {
         self._isModalActive = isModalActive
@@ -23,44 +25,23 @@ struct StatusProfileView: View {
         ZStack {
             ScrollView(showsIndicators: false) {
                 VStack(spacing: 16) {
-                    // 1. Device & Build Specifications Card (Matches Screen 03 in Figma)
+                    // 1. Real-time Device iOS Compatibility Card
                     GlassCard(borderColor: Color.white.opacity(0.10), cornerRadius: 18) {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text(lang.text(id: "Informasi Perangkat & Build IPA", en: "Device & IPA Build Info"))
+                            Text(lang.text(id: "Informasi Perangkat", en: "Device Information"))
                                 .font(.rajdhani(16, weight: .bold))
                                 .foregroundColor(.white)
                             
                             specRow(
-                                key: lang.text(id: "Versi Aplikasi", en: "App Version"),
-                                value: "GodDataX iOS \(AppConfig.appVersion)",
-                                highlightGreen: false
-                            )
-                            Divider().background(Color.white.opacity(0.08))
-                            
-                            specRow(
-                                key: lang.text(id: "Target Patch Game", en: "Target Game Patch"),
-                                value: "Free Fire \(AppConfig.targetOBVersion) (ARM64 Hook)",
-                                highlightGreen: false
-                            )
-                            Divider().background(Color.white.opacity(0.08))
-                            
-                            specRow(
                                 key: lang.text(id: "Kompatibilitas iOS", en: "iOS Compatibility"),
-                                value: AppConfig.supportedVersions,
-                                highlightGreen: false
-                            )
-                            Divider().background(Color.white.opacity(0.08))
-                            
-                            specRow(
-                                key: lang.text(id: "Status Keychain", en: "Keychain Status"),
-                                value: lang.text(id: "1 Lisensi = 1 Perangkat Aktif", en: "1 License = 1 Active Device"),
+                                value: "iOS \(currentIOSVersion) (\(UIDevice.current.model))",
                                 highlightGreen: true
                             )
                         }
                     }
                     .padding(.horizontal, 20)
                     
-                    // 2. Settings & Official Support Channels Card (Matches Screen 03 in Figma)
+                    // 2. Settings & Official Support Channels Card
                     GlassCard(borderColor: Color.white.opacity(0.10), cornerRadius: 18) {
                         VStack(spacing: 2) {
                             ProfileMenuRow(
@@ -74,15 +55,9 @@ struct StatusProfileView: View {
                             
                             ProfileMenuRow(
                                 title: lang.text(id: "Pengaturan Tambahan ARM64", en: "Additional ARM64 Settings"),
-                                trailingText: lang.text(id: "Aktif", en: "Active")
+                                trailingText: lang.text(id: "Atur", en: "Configure")
                             ) {
-                                showNotice(
-                                    title: lang.text(id: "Pengaturan Tambahan ARM64", en: "Additional ARM64 Settings"),
-                                    message: lang.text(
-                                        id: "Optimasi sistem hardware Apple ARM64 aktif.\nHWID: \(authService.hwid)\nID Perangkat: \(authService.deviceUserId)",
-                                        en: "Apple ARM64 hardware optimization active.\nHWID: \(authService.hwid)\nDevice ID: \(authService.deviceUserId)"
-                                    )
-                                )
+                                openARM64Sheet()
                             }
                             
                             Divider().background(Color.white.opacity(0.08))
@@ -110,9 +85,9 @@ struct StatusProfileView: View {
                 }
                 .padding(.top, 2)
             }
-            .blur(radius: (showingLanguageSheet || activeNotice != nil) ? 4 : 0)
+            .blur(radius: (showingLanguageSheet || showingARM64Sheet || activeNotice != nil) ? 4 : 0)
             
-            if showingLanguageSheet || activeNotice != nil {
+            if showingLanguageSheet || showingARM64Sheet || activeNotice != nil {
                 Color.black.opacity(0.62)
                     .ignoresSafeArea()
                     .transition(.opacity)
@@ -123,8 +98,12 @@ struct StatusProfileView: View {
             }
             
             if showingLanguageSheet {
-                VStack {
-                    Spacer()
+                VStack(spacing: 0) {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            dismissAllModals()
+                        }
                     LanguagePickerSheet(isPresented: $showingLanguageSheet) {
                         dismissAllModals()
                     }
@@ -134,9 +113,29 @@ struct StatusProfileView: View {
                 .zIndex(20)
             }
             
+            if showingARM64Sheet {
+                VStack(spacing: 0) {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            dismissAllModals()
+                        }
+                    ARM64SettingsSheet(onDismiss: {
+                        dismissAllModals()
+                    })
+                }
+                .ignoresSafeArea(.all, edges: .bottom)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
+                .zIndex(25)
+            }
+            
             if let notice = activeNotice {
-                VStack {
-                    Spacer()
+                VStack(spacing: 0) {
+                    Color.clear
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            dismissAllModals()
+                        }
                     BottomNoticeCard(
                         title: notice.title,
                         message: notice.message
@@ -150,8 +149,10 @@ struct StatusProfileView: View {
             }
         }
         .animation(.spring(response: 0.38, dampingFraction: 0.8), value: showingLanguageSheet)
+        .animation(.spring(response: 0.38, dampingFraction: 0.8), value: showingARM64Sheet)
         .animation(.spring(response: 0.38, dampingFraction: 0.8), value: activeNotice != nil)
         .onAppear {
+            currentIOSVersion = UIDevice.current.systemVersion
             authService.syncUserWithFirebase()
         }
     }
@@ -178,17 +179,19 @@ struct StatusProfileView: View {
         gen.impactOccurred()
         withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) {
             activeNotice = nil
+            showingARM64Sheet = false
             showingLanguageSheet = true
             isModalActive = true
         }
     }
     
-    private func showNotice(title: String, message: String) {
-        let gen = UIImpactFeedbackGenerator(style: .medium)
+    private func openARM64Sheet() {
+        let gen = UIImpactFeedbackGenerator(style: .light)
         gen.impactOccurred()
         withAnimation(.spring(response: 0.38, dampingFraction: 0.8)) {
+            activeNotice = nil
             showingLanguageSheet = false
-            activeNotice = NoticeData(title: title, message: message)
+            showingARM64Sheet = true
             isModalActive = true
         }
     }
@@ -196,6 +199,7 @@ struct StatusProfileView: View {
     private func dismissAllModals() {
         withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
             showingLanguageSheet = false
+            showingARM64Sheet = false
             activeNotice = nil
             isModalActive = false
         }
@@ -207,6 +211,137 @@ struct StatusProfileView: View {
         if let url = URL(string: urlStr) {
             UIApplication.shared.open(url)
         }
+    }
+}
+
+/// Interactive ARM64 Hardware & Engine Settings Sheet
+struct ARM64SettingsSheet: View {
+    @ObservedObject var engine = GamingEngineService.shared
+    @ObservedObject var authService = AuthService.shared
+    @ObservedObject var lang = LanguageManager.shared
+    var onDismiss: () -> Void
+    
+    @AppStorage("feat_screen_smooth_drag") private var proMotionSync = false
+    @AppStorage("feat_cpu_qos") private var cpuPriorityBoost = false
+    @AppStorage("feat_screen_anti_sleep") private var gpuThrottleGuard = false
+    @AppStorage("feat_bg_suspend") private var bgTaskSuspend = false
+    
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(lang.text(id: "Pengaturan Tambahan ARM64", en: "Additional ARM64 Settings"))
+                        .font(.rajdhani(20, weight: .bold))
+                        .foregroundColor(.white)
+                    Text("Apple ARM64 Hardware & Engine Control")
+                        .font(.system(size: 11.5, weight: .medium))
+                        .foregroundColor(Color(hex: "D1D5DB"))
+                }
+                
+                Spacer()
+                
+                Button(action: onDismiss) {
+                    Text(lang.text(id: "Tutup", en: "Close"))
+                        .font(.rajdhani(14, weight: .bold))
+                        .foregroundColor(Color(hex: "D1D5DB"))
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 36)
+                        .background(
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(Color(hex: "1A1C21"))
+                        )
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+            
+            VStack(spacing: 10) {
+                CustomToggleRow(
+                    title: lang.text(id: "120Hz ProMotion Frame Sync", en: "120Hz ProMotion Frame Sync"),
+                    subtitle: lang.text(id: "Kunci refresh rate digitizer & frame CADisplayLink", en: "Lock digitizer & CADisplayLink frame refresh rate"),
+                    isOn: $proMotionSync,
+                    onChange: { val in
+                        engine.setScreenSmoothDrag(enabled: val)
+                    }
+                )
+                
+                Divider().background(Color.white.opacity(0.08))
+                
+                CustomToggleRow(
+                    title: lang.text(id: "Prioritas Thread CPU ARM64", en: "ARM64 CPU Thread Priority"),
+                    subtitle: lang.text(id: "Alokasi thread utama ke User-Interactive QoS", en: "Assign main execution queue to User-Interactive QoS"),
+                    isOn: $cpuPriorityBoost,
+                    onChange: { val in
+                        engine.setHighPerformanceQoS(enabled: val)
+                    }
+                )
+                
+                Divider().background(Color.white.opacity(0.08))
+                
+                CustomToggleRow(
+                    title: lang.text(id: "Stabilizer GPU & Anti-Sleep", en: "GPU Guard & Anti-Sleep"),
+                    subtitle: lang.text(id: "Jaga layar tetap aktif agar clock GPU tidak turun", en: "Keep display active to avoid GPU clock throttling"),
+                    isOn: $gpuThrottleGuard,
+                    onChange: { val in
+                        engine.setDisplayAntiSleep(enabled: val)
+                    }
+                )
+                
+                Divider().background(Color.white.opacity(0.08))
+                
+                CustomToggleRow(
+                    title: lang.text(id: "Suspensi Tugas Background", en: "Background Task Suspension"),
+                    subtitle: lang.text(id: "Kurangi beban proses latar di iOS", en: "Throttle background URLSession tasks in iOS"),
+                    isOn: $bgTaskSuspend,
+                    onChange: { val in
+                        engine.setBackgroundSuspension(enabled: val)
+                    }
+                )
+            }
+            .padding(14)
+            .background(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .fill(Color(hex: "1A1C21"))
+            )
+            
+            Button(action: {
+                engine.openSystemTouchSettings()
+            }) {
+                HStack {
+                    Image(systemName: "hand.tap.fill")
+                        .font(.system(size: 14, weight: .bold))
+                    Text(lang.text(id: "Buka Pengaturan Sentuhan iOS", en: "Open iOS Touch Accessibility"))
+                        .font(.rajdhani(15, weight: .bold))
+                }
+                .foregroundColor(.white)
+                .frame(maxWidth: .infinity)
+                .frame(height: 46)
+                .background(Color(hex: "D91B24"))
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+            }
+            .buttonStyle(TactileScaleButtonStyle())
+            
+            HStack {
+                Text("HWID: \(authService.hwid)")
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(Color(hex: "B8BEC9"))
+                    .lineLimit(1)
+                Spacer()
+                Text(authService.deviceUserId)
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundColor(Color(hex: "B8BEC9"))
+            }
+            .padding(.bottom, 18)
+        }
+        .padding(.horizontal, 22)
+        .padding(.top, 20)
+        .padding(.bottom, 16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(hex: "24272D"))
+        .clipShape(RoundedCornerShape(radius: 26, corners: [.topLeft, .topRight]))
+        .overlay(
+            RoundedCornerShape(radius: 26, corners: [.topLeft, .topRight])
+                .stroke(Color.white.opacity(0.14), lineWidth: 1)
+        )
     }
 }
 
